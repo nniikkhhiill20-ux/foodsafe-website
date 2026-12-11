@@ -18,7 +18,7 @@
 | Password-protected **all-India admin map** + city leaderboard + early-access requests | `/admin` |
 | **Hygiene Rating readiness self-audit**: 23 items, photo evidence with quality checks, risk score, fingerprinted printable report | `/` (`#audit`) |
 | **QR trust badge** builder + public kitchen page | `/` (`#badge`), `/r/:id` |
-| Pricing + **early-access form** for kitchens | `/` (`#pricing`) |
+| Pricing (on request) + **pricing request form** for kitchens | `/` (`#pricing`) |
 
 ## Stack
 

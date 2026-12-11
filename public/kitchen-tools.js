@@ -326,7 +326,7 @@
         var d = await r.json().catch(function () { return {}; });
         if (!r.ok) throw new Error(d.error || 'Could not send.');
         leadModal.classList.remove('on'); $('leadForm').reset(); $('lOutlets').value = '1';
-        say('Thanks! We have your details and will be in touch.');
+        say('Thanks! We'll send your pricing soon.');
       } catch (err) { $('leadErr').textContent = err.message; }
       btn.disabled = false; btn.textContent = 'Send';
     });
