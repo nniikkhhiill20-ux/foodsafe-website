@@ -35,7 +35,7 @@
   // ---------------- map ----------------
   var DEFAULT = [19.0596, 72.8295];
   var map = L.map('map', { scrollWheelZoom: false }).setView(DEFAULT, 15);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+  FSBasemap(map);
 
   var markerLayer = L.layerGroup().addTo(map);
   var searchLayer = L.layerGroup().addTo(map);
@@ -146,6 +146,8 @@
     fp.addEventListener('click', function (e) { var s = e.target.closest('[data-f]'); if (s) toggleFlag(s); });
     fp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var s = e.target.closest('[data-f]'); if (s) { e.preventDefault(); toggleFlag(s); } } });
     document.getElementById('submitRev').onclick = function () { submitReview(o); };
+    window.FS_selected = o; // shared with the trust-badge builder
+    document.dispatchEvent(new CustomEvent('fs:selected', { detail: o }));
     var rl = document.getElementById('reportLink');
     if (rl) rl.onclick = function (e) { e.preventDefault(); openReport(o); };
     Array.prototype.forEach.call(revCard.querySelectorAll('.reportrev'), function (el) {
@@ -421,7 +423,7 @@
     var el = document.getElementById('natmapPublic');
     if (!el || natMap) return;
     natMap = L.map('natmapPublic', { scrollWheelZoom: false }).setView([22.5, 80], 4);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(natMap);
+    FSBasemap(natMap);
     var layer = L.layerGroup().addTo(natMap);
     api('/api/national/map').then(function (d) {
       (d.outlets || []).forEach(function (o) {

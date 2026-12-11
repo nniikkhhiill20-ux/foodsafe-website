@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen record — FoodSafe Pro</title>
+<meta name="description" content="The live public food-safety record for one kitchen on the FoodSafe Pro register: diner grade, reviews and verification status.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230F212C'/%3E%3Cpath d='M33 52l11 11 22-26' fill='none' stroke='%23E8A200' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .kp{max-width:640px;margin:0 auto;padding:28px 18px 60px}
+  .kp .rev{box-shadow:var(--shadow)}
+  .vstat{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;background:var(--surface-2);font-size:14px;line-height:1.45}
+  .vstat b{display:block}
+  .vdot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--amber);margin-top:5px}
+  .kp-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .kp-foot{font-size:12px;color:var(--muted);margin-top:22px;line-height:1.55}
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap nav-in">
+    <a href="/" class="brand">
+      <svg class="seal-sm" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/></g><path d="M35 52l10 10 20-24" fill="none" stroke="var(--gold)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      FoodSafe&nbsp;Pro
+    </a>
+    <a href="/#rate" class="btn btn-stamp" style="margin-left:auto">Rate kitchens near you</a>
+  </div>
+</nav>
+<main class="kp">
+  <div class="kicker">Public kitchen record</div>
+  <div class="rev" id="kCard" style="margin-top:12px"><div class="rev-empty"><div class="big">Loading…</div></div></div>
+  <p class="kp-foot">Grades come from diner reviews on the FoodSafe Pro register and reflect personal opinions, not an official FSSAI inspection or Hygiene Rating. FoodSafe Pro is independent and not affiliated with the FSSAI or any government body.</p>
+</main>
+<script src="/kitchen-page.js"></script>
+</body>
+</html>

@@ -23,8 +23,12 @@ app.use(helmet({
       scriptSrc: ["'self'", 'https://unpkg.com', "'unsafe-inline'"],
       styleSrc: ["'self'", 'https://unpkg.com', 'https://fonts.googleapis.com', "'unsafe-inline'"],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      imgSrc: ["'self'", 'data:', 'https://*.tile.openstreetmap.org', 'https://unpkg.com'],
-      connectSrc: ["'self'"],
+      // Basemap: OpenFreeMap vector tiles (MapLibre GL), CARTO raster as a no-WebGL fallback.
+      // OSM's own tile servers are not used: their policy blocks embedding them in apps.
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://unpkg.com', 'https://tiles.openfreemap.org', 'https://*.basemaps.cartocdn.com'],
+      connectSrc: ["'self'", 'https://tiles.openfreemap.org'],
+      workerSrc: ["'self'", 'blob:'],
+      childSrc: ["'self'", 'blob:'],
     },
   },
   crossOriginEmbedderPolicy: false,
@@ -351,7 +355,7 @@ async function nominatim(q, viewbox) {
   const base = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=in&q=' + encodeURIComponent(q) + viewbox;
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), 8000);
-  const r = await fetch(base, { headers: { 'User-Agent': 'FoodSafePro/1.0 (citizens food-safety project)', 'Accept': 'application/json', 'Accept-Language': 'en' }, signal: ctrl.signal });
+  const r = await fetch(base, { headers: { 'User-Agent': 'FoodSafePro/1.0 (citizens food-safety project; contact via foodsafe-website-production.up.railway.app)', 'Accept': 'application/json', 'Accept-Language': 'en' }, signal: ctrl.signal });
   clearTimeout(to);
   if (!r.ok) throw new Error('geocode ' + r.status);
   return await r.json();
@@ -383,6 +387,47 @@ app.get('/api/geocode', async (req, res) => {
     geoCache.set(key, { t: Date.now(), v: results });
     res.json({ results });
   } catch (e) { console.warn('[geocode]', e.message); res.json({ results: [], error: true }); }
+});
+
+// =====================  KITCHENS (restaurant-facing)  =====================
+// Find a kitchen on the register by name, for the QR trust-badge builder.
+app.get('/api/search/restaurants', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 80);
+  if (q.length < 2) return res.json({ results: [] });
+  try {
+    const { rows } = await query(`
+      SELECT r.id, r.name, r.city, r.cuisine, COALESCE(a.cnt,0)::int cnt, COALESCE(a.avg,0)::float avg
+      FROM restaurants r
+      LEFT JOIN (SELECT restaurant_id, COUNT(*) cnt, AVG(stars) avg FROM reviews WHERE status='live' GROUP BY restaurant_id) a ON a.restaurant_id=r.id
+      WHERE r.status='live' AND r.name ILIKE $1
+      ORDER BY cnt DESC, r.name LIMIT 8`, ['%' + q.replace(/[%_\\]/g, (m) => '\\' + m) + '%']);
+    res.json({ results: rows.map((x) => ({ id: x.id, name: x.name, city: x.city, cuisine: x.cuisine, reviewCount: x.cnt, score: Math.round(x.avg * 20), grade: x.cnt > 0 ? GRADE(x.avg) : null })) });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+
+// Early-access requests from restaurants (pricing section).
+const leadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 8, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests — try again later.' } });
+const PLANS = ['kitchen', 'chain', 'audit'];
+app.post('/api/leads', leadLimiter, async (req, res) => {
+  const name = String(req.body.name || '').trim().slice(0, 80);
+  const outlet = String(req.body.outlet || '').trim().slice(0, 120);
+  const city = String(req.body.city || '').trim().slice(0, 80);
+  const contact = String(req.body.contact || '').trim().slice(0, 120);
+  const outlets = Math.max(1, Math.min(parseInt(req.body.outlets, 10) || 1, 5000));
+  const plan = PLANS.includes(req.body.plan) ? req.body.plan : 'kitchen';
+  if (name.length < 2) return res.status(400).json({ error: 'Enter your name.' });
+  if (outlet.length < 2) return res.status(400).json({ error: 'Enter your restaurant or brand name.' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) && !/^\+?[0-9 ()-]{8,18}$/.test(contact)) return res.status(400).json({ error: 'Enter a valid email or phone number.' });
+  try {
+    await query('INSERT INTO leads (name, outlet, city, contact, outlets, plan, ip_hash) VALUES ($1,$2,$3,$4,$5,$6,$7)', [name, outlet, city, contact, outlets, plan, clientHash(req)]);
+    res.json({ ok: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+
+// Public trust page for one kitchen — the page a badge's QR code opens.
+app.get('/r/:id', (req, res) => {
+  if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).send('Not found');
+  res.sendFile(path.join(__dirname, 'public', 'kitchen.html'));
 });
 
 // =====================  ADMIN  =====================
@@ -458,6 +503,13 @@ app.post('/api/admin/reviews/:id/unhide', adminAuth, async (req, res) => {
 app.delete('/api/admin/reviews/:id', adminAuth, async (req, res) => {
   try { await query('DELETE FROM reviews WHERE id=$1', [parseInt(req.params.id, 10)]); res.json({ ok: true }); }
   catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+
+app.get('/api/admin/leads', adminAuth, async (_req, res) => {
+  try {
+    const { rows } = await query('SELECT id, name, outlet, city, contact, outlets, plan, created_at FROM leads ORDER BY created_at DESC LIMIT 200');
+    res.json({ leads: rows.map((x) => ({ id: x.id, name: x.name, outlet: x.outlet, city: x.city, contact: x.contact, outlets: x.outlets, plan: x.plan, createdAt: x.created_at })) });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
 app.get('/admin', adminAuth, (_req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
