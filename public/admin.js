@@ -6,7 +6,7 @@
   function nfmt(n) { return Number(n).toLocaleString('en-IN'); }
 
   var map = L.map('natmap').setView([22.5, 80], 5);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+  FSBasemap(map);
   var layer = L.layerGroup().addTo(map);
 
   async function load() {
@@ -86,4 +86,18 @@
 
   load();
   loadModeration();
+
+  // ---- early-access leads ----
+  (async function loadLeads() {
+    var el = document.getElementById('leadRows'); if (!el) return;
+    try {
+      var r = await fetch('/api/admin/leads', { headers: { 'Accept': 'application/json' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var d = await r.json(), list = d.leads || [];
+      el.innerHTML = list.length ? list.map(function (l) {
+        return '<div class="modrow"><div class="modmain"><b>' + esc(l.outlet) + '</b> <span class="r">' + esc(l.city || '') + ' · ' + esc(l.outlets) + ' outlet' + (l.outlets == 1 ? '' : 's') + ' · ' + esc(l.plan) + '</span>' +
+          '<div class="modcmt">' + esc(l.name) + ' · ' + esc(l.contact) + ' · ' + new Date(l.createdAt).toLocaleString('en-IN') + '</div></div></div>';
+      }).join('') : '<div class="modrow"><span class="modcmt">No requests yet.</span></div>';
+    } catch (e) { el.innerHTML = '<div class="modrow"><span class="modcmt">Could not load requests.</span></div>'; }
+  })();
 })();

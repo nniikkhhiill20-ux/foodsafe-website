@@ -15,13 +15,17 @@
 | **Rate + review** a kitchen (stars, hygiene flags, comment) | `/` (review panel) |
 | **Add a kitchen** anywhere by dropping a pin (crowdsourced) | `/` (add a kitchen) |
 | Live **national stats** (reviews, outlets, avg score, cities) | `/` (national section) |
-| Password-protected **all-India admin map** + city leaderboard | `/admin` |
+| Password-protected **all-India admin map** + city leaderboard + early-access requests | `/admin` |
+| **Hygiene Rating readiness self-audit**: 23 items, photo evidence with quality checks, risk score, fingerprinted printable report | `/` (`#audit`) |
+| **QR trust badge** builder + public kitchen page | `/` (`#badge`), `/r/:id` |
+| Pricing + **early-access form** for kitchens | `/` (`#pricing`) |
 
 ## Stack
 
 - **Node + Express** API and static server
 - **PostgreSQL** — geo "within N km" via the haversine formula over `lat`/`lng` (no PostGIS extension needed, so it deploys clean on Railway)
-- **Leaflet + OpenStreetMap** for the maps
+- **Leaflet** maps on an **OpenFreeMap** vector basemap (MapLibre GL, vendored in `public/vendor/`), with CARTO raster as a no-WebGL fallback. OSM's own tile servers are not used: their usage policy blocks embedding them in apps.
+- Restaurant data near the diner: **OpenStreetMap** via Overpass, merged with the register
 - Auto-migrates the schema and seeds sample data on first boot
 
 ---
@@ -71,7 +75,10 @@ You need a local PostgreSQL 14+ running and its URL in `DATABASE_URL`.
 - `POST /api/restaurants` — add a kitchen `{ name, cuisine, city, address, lat, lng }`
 - `GET|POST /api/pledge` — read / add to the global pledge count
 - `GET /api/stats` — live national totals
+- `GET /api/search/restaurants?q=` — find a kitchen on the register by name
+- `POST /api/leads` — early-access request `{ name, outlet, city, outlets, contact, plan }`
 - `GET /api/admin/map` — all outlets + city rollups *(basic auth)*
+- `GET /api/admin/leads` — early-access requests *(basic auth)*
 
 ## Notes on going live for real
 

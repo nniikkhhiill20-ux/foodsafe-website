@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FoodSafe Pro — Grade Before You Eat</title>
-<meta name="description" content="A citizens' food-safety movement for India. Take the pledge, rate the kitchens near you, and build a public, honest record of who's safe to eat from.">
+<meta name="description" content="Food-safety grades for India. Diners rate the kitchens near them; restaurants run a Hygiene Rating readiness self-audit with photo evidence, get a risk score and report, and earn a QR trust badge after a human-verified audit.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230F212C'/%3E%3Cpath d='M33 52l11 11 22-26' fill='none' stroke='%23E8A200' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="/vendor/maplibre-gl.css">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -22,11 +23,13 @@
       FoodSafe&nbsp;Pro
     </a>
     <div class="nav-links">
-      <a href="#pledge">The pledge</a>
       <a href="#rate">Rate nearby</a>
       <a href="#mine" id="navMine" hidden>Your reviews</a>
-      <a href="#national">National view</a>
-      <a href="#ethos">The ethos</a>
+      <a href="#kitchens">For kitchens</a>
+      <a href="#audit">Self-audit</a>
+      <a href="#badge">Trust badge</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#pledge">The pledge</a>
     </div>
     <a href="#pledge" class="btn btn-stamp">Take the pledge</a>
   </div>
@@ -43,6 +46,7 @@
         <a href="#rate" class="btn btn-ghost btn-lg" style="color:var(--on-navy);border-color:rgba(255,255,255,.5)">Rate places near you</a>
       </div>
       <div class="movement">Powered by diners, not middlemen — <b>zero-tolerance</b> food safety, in the open.</div>
+      <a class="hero-kitchen" href="#kitchens">Run a kitchen? Check if you're audit-ready in 20 minutes →</a>
     </div>
     <div class="hero-art">
       <svg class="bigseal spin" viewBox="0 0 200 200" role="img" aria-label="FoodSafe Pro inspection seal">
@@ -125,6 +129,131 @@
     <div id="myList" class="mylist"></div>
   </div>
 </section>
+
+<section class="kitchens" id="kitchens">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">For kitchens</div>
+      <h2>Prove your kitchen is clean. Don't just say it.</h2>
+      <p>Diners grade you whether you join or not. FoodSafe Pro gives restaurant owners the other half of the record: a guided self-audit, photo evidence, a risk score, a report you can hand an inspector, and a QR badge your guests can scan at the table. Built for independent outlets first, with room for chains.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="5" width="24" height="31" rx="3"/><path d="M14 14l3 3 6-6M14 24h12M14 30h8"/></svg><h3>Hygiene Rating readiness check</h3><p>A 23-point walk-through of the areas a hygiene audit looks at: staff hygiene, storage temperatures, pest control, water, cleaning and paperwork.</p></div>
+      <div class="feat"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="11" width="30" height="21" rx="4"/><circle cx="20" cy="21.5" r="6"/><path d="M14 11l2.5-4h7L26 11"/></svg><h3>Photo evidence on every answer</h3><p>Snap the fridge thermometer, the pest-control slip, the handwash station. Each answer carries its proof, stamped with the time it was taken.</p></div>
+      <div class="feat"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="17" r="10"/><path d="M24.5 24.5L34 34M12 17h10M17 12v10"/></svg><h3>Automatic photo checks</h3><p>Photos that are too dark, washed out or blurry to count as evidence get flagged on the spot, so you retake them before a verifier ever sees them.</p></div>
+      <div class="feat"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30a14 14 0 0 1 28 0"/><path d="M20 30l7-10"/><circle cx="20" cy="30" r="2.5"/></svg><h3>Risk score that knows what matters</h3><p>Critical items count double. One failed critical item, like warm cold-storage or pests, raises the risk to high however good the rest looks.</p></div>
+      <div class="feat"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="13" r="6"/><path d="M8 35c1.5-7 6-10.5 12-10.5S30.5 28 32 35"/><path d="M26 22l3 3 6-6"/></svg><h3>Human-verified, not just AI</h3><p>A trained verifier visits, checks your self-audit against the real kitchen, and signs it off. Only then does your badge say "Verified".</p></div>
+      <div class="feat"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="6" width="11" height="11"/><rect x="23" y="6" width="11" height="11"/><rect x="6" y="23" width="11" height="11"/><path d="M23 23h4v4h-4zM30 30h4v4h-4zM23 31v3M30 23h4"/></svg><h3>QR trust badge for diners</h3><p>A printable badge for your door, menu or delivery bag. Guests scan it and see your live grade and verification status, not a sticker from three years ago.</p></div>
+    </div>
+    <ol class="steps" aria-label="How a kitchen earns a verified badge">
+      <li><b>Self-audit</b><span>Work through the checklist with photos. Takes about 20 minutes.</span></li>
+      <li><b>Photo pre-check</b><span>Unusable photos are flagged at once, before anything is submitted.</span></li>
+      <li><b>Verifier visit</b><span>A person inspects the kitchen against your answers and signs the report.</span></li>
+      <li><b>Badge goes live</b><span>Your QR badge shows "Verified" with the date, and is re-checked every 6 months.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="audit" id="audit">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Try it now · free</div>
+      <h2>Is your kitchen audit-ready?</h2>
+      <p>Answer each item honestly and attach a photo where you can. Your score updates as you go, and you can turn it into a dated, fingerprinted report to print or save as PDF. Everything stays in this browser until you choose to share it.</p>
+    </div>
+    <div class="audit-grid">
+      <div class="audit-main">
+        <div class="audit-meta">
+          <div><label for="aOutlet">Outlet name</label><input type="text" id="aOutlet" maxlength="120" placeholder="e.g. Sharma Ji Ka Dhaba, Bandra"></div>
+          <div><label for="aLicence">FSSAI licence / registration no.</label><input type="text" id="aLicence" maxlength="14" inputmode="numeric" placeholder="14 digits"></div>
+          <div><label for="aBy">Audited by</label><input type="text" id="aBy" maxlength="60" placeholder="Your name"></div>
+        </div>
+        <div id="auditList"></div>
+      </div>
+      <aside class="audit-side" aria-live="polite">
+        <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="dial-bg"/><circle cx="60" cy="60" r="50" class="dial-fg" id="dialFg"/></svg><div class="dial-n"><b id="aScore">0</b><small>readiness</small></div></div>
+        <div class="risk" id="aRisk">Start answering</div>
+        <div class="aside-facts">
+          <div><b id="aDone">0</b>/<span id="aTotal">0</span> answered</div>
+          <div><b id="aCrit">0</b> critical gaps</div>
+          <div><b id="aPhotos">0</b> photos</div>
+        </div>
+        <div id="aBars" class="abars"></div>
+        <button class="btn btn-stamp" id="aReport" type="button">Generate report</button>
+        <button class="btn btn-ghost" id="aReset" type="button">Start over</button>
+        <p class="aside-note">A self-check to help you prepare. It is not an official FSSAI inspection or Hygiene Rating.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="badge" id="badge">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Trust badge</div>
+      <h2>A badge diners can actually check.</h2>
+      <p>Find your kitchen on the register and get a QR badge that opens its live public record. Print it for the door, the menu or the delivery bag. If your kitchen isn't listed yet, add it from the map above.</p>
+    </div>
+    <div class="badge-grid">
+      <div class="badge-ctl">
+        <label for="bSearch">Find your kitchen</label>
+        <div class="bsearch"><input type="text" id="bSearch" autocomplete="off" placeholder="Type the restaurant name"><div class="search-results" id="bResults" hidden></div></div>
+        <button class="btn btn-ghost" id="bUseMap" type="button" hidden>Use the kitchen I picked on the map</button>
+        <div class="badge-actions" id="bActions" hidden>
+          <button class="btn btn-gold" id="bDownload" type="button">Download badge (PNG)</button>
+          <button class="btn btn-ghost" id="bCopy" type="button">Copy link</button>
+          <a class="btn btn-ghost" id="bOpen" href="#" target="_blank" rel="noopener">Open public page</a>
+        </div>
+        <p class="aside-note" style="text-align:left">Badges show "Community-graded" until a verifier has visited. Verified status, with its date, appears automatically after an audit.</p>
+      </div>
+      <div class="badge-preview" id="bPreview">
+        <div class="rev-empty"><div class="big">Your badge</div><div>Search for a kitchen to preview its badge.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Pricing</div>
+      <h2>Simple enough for a single kitchen.</h2>
+      <p>No hardware, no installation, no long contract. Start with the free self-audit; pay when you want the badge, reports and a human verifier.</p>
+    </div>
+    <div class="plans">
+      <div class="plan"><h3>Diners</h3><div class="price">Free</div><ul><li>Grades and reviews for kitchens near you</li><li>Rate, review and add kitchens</li><li>Report unsafe food to the authorities</li></ul><a class="btn btn-ghost" href="#rate">Rate nearby</a></div>
+      <div class="plan hot"><div class="ribbon">For independent outlets</div><h3>Kitchen</h3><div class="price">₹1,499<small>/month per outlet</small></div><ul><li>Unlimited self-audits with photo evidence</li><li>Risk score and fingerprinted PDF reports</li><li>QR trust badge and public kitchen page</li><li>Fix-it list for every failed item</li></ul><button class="btn btn-stamp" type="button" data-plan="kitchen">Get early access</button></div>
+      <div class="plan"><h3>Verified audit</h3><div class="price">₹3,999<small>/visit</small></div><ul><li>On-site visit by a trained verifier</li><li>Signed report you can show an inspector</li><li>"Verified" status on your badge for 6 months</li></ul><button class="btn btn-ghost" type="button" data-plan="audit">Book a visit</button></div>
+      <div class="plan"><h3>Chains</h3><div class="price">Custom</div><ul><li>Every outlet on one dashboard</li><li>Compare scores and open gaps by outlet</li><li>Scheduled audits and verifier visits</li></ul><button class="btn btn-ghost" type="button" data-plan="chain">Talk to us</button></div>
+    </div>
+    <p class="aside-note" style="text-align:left;margin-top:14px">Indicative early-access pricing, before GST. Final pricing is confirmed when you sign up.</p>
+  </div>
+</section>
+
+<div class="modal-bg" id="leadModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="leadTitle">
+    <h3 id="leadTitle">Get early access</h3>
+    <p style="color:var(--muted);font-size:14px;margin:0">Tell us about your kitchen and we'll be in touch to set you up.</p>
+    <form id="leadForm" novalidate>
+      <label for="lName">Your name</label><input type="text" id="lName" maxlength="80" autocomplete="name">
+      <label for="lOutlet">Restaurant or brand</label><input type="text" id="lOutlet" maxlength="120">
+      <div class="row2">
+        <div><label for="lCity">City</label><input type="text" id="lCity" maxlength="80"></div>
+        <div><label for="lOutlets">Outlets</label><input type="text" id="lOutlets" inputmode="numeric" maxlength="4" value="1"></div>
+      </div>
+      <label for="lContact">Email or phone</label><input type="text" id="lContact" maxlength="120" autocomplete="email">
+      <label for="lPlan">Interested in</label>
+      <select id="lPlan"><option value="kitchen">Kitchen plan</option><option value="audit">Verified audit visit</option><option value="chain">Chain / multi-outlet</option></select>
+      <div class="formerr" id="leadErr"></div>
+      <div class="submitrow" style="margin-top:16px"><button class="btn btn-stamp" type="submit" id="leadSubmit">Send</button><button class="btn btn-ghost" type="button" id="leadCancel">Cancel</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="report-view" id="reportView" hidden>
+  <div class="report-bar"><button class="btn btn-stamp" type="button" id="rPrint">Print or save as PDF</button><button class="btn btn-ghost" type="button" id="rCopy">Copy fingerprint</button><button class="btn btn-ghost" type="button" id="rClose">Close</button></div>
+  <article class="report-doc" id="reportDoc"></article>
+</div>
 
 <section class="pledge" id="pledge">
   <svg class="sealbg" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="#fff" stroke-width="3"/><circle cx="100" cy="100" r="72" fill="none" stroke="#fff" stroke-width="8"/></svg>
@@ -237,7 +366,12 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/vendor/maplibre-gl.js"></script>
+<script src="/vendor/leaflet-maplibre-gl.js"></script>
+<script src="/vendor/qrcode.js"></script>
 <script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="/basemap.js"></script>
 <script src="/app.js"></script>
+<script src="/kitchen-tools.js"></script>
 </body>
 </html>

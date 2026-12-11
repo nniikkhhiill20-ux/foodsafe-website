@@ -48,6 +48,18 @@ CREATE TABLE IF NOT EXISTS pledges (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE pledges ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS leads (
+  id          SERIAL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  outlet      TEXT NOT NULL,
+  city        TEXT NOT NULL DEFAULT '',
+  contact     TEXT NOT NULL,
+  outlets     INT NOT NULL DEFAULT 1,
+  plan        TEXT NOT NULL DEFAULT 'kitchen',
+  ip_hash     TEXT NOT NULL DEFAULT '',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 async function ensureSchema() {
