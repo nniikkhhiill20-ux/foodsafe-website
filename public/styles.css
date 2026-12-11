@@ -439,3 +439,33 @@ html{scroll-padding-top:76px}
 .rd-wm{position:absolute;left:50%;top:420px;transform:translate(-50%,-50%) rotate(-28deg);font:700 54px/1 var(--f-body);color:rgba(214,63,30,.09);white-space:nowrap;pointer-events:none;letter-spacing:.04em}
 .rd-notcert{font-size:12.5px;color:#C0331F;font-weight:600;margin-top:4px}
 @media print{.rd-wm{color:rgba(214,63,30,.12)}}
+
+/* ---- homepage: community strip + "which one are you?" ---- */
+.community{display:flex;gap:26px;flex-wrap:wrap;margin:22px 0 4px}
+.community div{display:flex;flex-direction:column}
+.community b{font-family:var(--f-display);font-weight:400;font-size:34px;line-height:1;color:var(--gold)}
+.community span{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--on-navy-muted);margin-top:4px}
+.choose{background:var(--paper)}
+.choose-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:980px;margin:0 auto}
+.choice{display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:30px;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+a.choice:hover{border-color:var(--stamp);transform:translateY(-2px)}
+.choice svg{width:46px;height:46px;fill:none;stroke:var(--stamp);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.choice-who{font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.choice b{font-family:var(--f-display);font-weight:400;text-transform:uppercase;font-size:clamp(24px,2.8vw,32px);line-height:1.02}
+.choice-sub{color:var(--muted);font-size:15px;flex:1}
+.choice-btns{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.choose-grid{grid-template-columns:1fr}.choice{padding:22px}}
+.nav-links a[aria-current="page"]{color:var(--gold)}
+
+/* ---- diners: look up a restaurant's record ---- */
+.lookup-box{max-width:720px}
+.lookup-box input{width:100%;padding:15px 18px;font-size:18px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.lookup-box input:focus{outline:none;border-color:var(--blue)}
+.lookup-results{display:grid;gap:8px;margin-top:12px}
+.lk-row{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.lk-row:hover{border-color:var(--blue)}
+.lk-row>span:nth-child(2){flex:1;min-width:0}
+.lk-row small{display:block;color:var(--muted);font-size:13px}
+.lk-g{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--f-display);font-size:20px}
+.lk-go{font-family:var(--f-mono);font-size:12px;color:var(--blue);white-space:nowrap}
+.lk-none{color:var(--muted);font-size:14px;padding:6px 2px}

@@ -377,8 +377,8 @@
     });
     bRes.addEventListener('click', function (e) { var el = e.target.closest('[data-i]'); if (!el) return; var x = bList[+el.getAttribute('data-i')]; bRes.hidden = true; bSearch.value = x.name; showBadge(x); });
     document.addEventListener('click', function (e) { if (!e.target.closest('.bsearch')) bRes.hidden = true; });
-    document.addEventListener('fs:selected', function (e) { var o = e.detail; $('bUseMap').hidden = !(o && o.id); });
-    $('bUseMap').onclick = function () { var o = window.FS_selected; if (o && o.id) { bSearch.value = o.name; showBadge(o); } };
+    if ($('bUseMap')) document.addEventListener('fs:selected', function (e) { var o = e.detail; $('bUseMap').hidden = !(o && o.id); });
+    if ($('bUseMap')) $('bUseMap').onclick = function () { var o = window.FS_selected; if (o && o.id) { bSearch.value = o.name; showBadge(o); } };
     $('bCopy').onclick = function () { if (!badgeTarget) return; var u = badgeURL(badgeTarget.id); if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { say('Link copied.'); }, function () { say(u); }); else say(u); };
     $('bDownload').onclick = function () {
       if (!badgeTarget) return;

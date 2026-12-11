@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check or review a restaurant — FoodSafe Pro</title>
+<meta name="description" content="Look up a restaurant's public food-safety record and audit status, or rate and review the kitchens near you.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230F212C'/%3E%3Cpath d='M33 52l11 11 22-26' fill='none' stroke='%23E8A200' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="noticebar">Citizens' food-safety movement &nbsp;·&nbsp; Community-powered &nbsp;·&nbsp; <b>Independent — not affiliated with any government body or official</b></div>
+
+<nav>
+  <div class="wrap nav-in">
+    <a href="/" class="brand">
+      <svg class="seal-sm" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="34" stroke-dasharray="3 5"/></g><path d="M35 52l10 10 20-24" fill="none" stroke="var(--gold)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      FoodSafe&nbsp;Pro
+    </a>
+    <div class="nav-links">
+      <a href="/kitchens">For restaurants</a>
+      <a href="/diners" aria-current="page">For diners</a>
+      <a href="/#pledge">The pledge</a>
+    </div>
+    <a href="/#pledge" class="btn btn-stamp">Take the pledge</a>
+  </div>
+</nav>
+
+<section class="lookup" id="lookup">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">For diners</div>
+      <h2>Check a restaurant before you eat.</h2>
+      <p>Search for a restaurant to open its public record: the community grade, recent reviews, and whether it has had a FoodSafe Pro verified audit.</p>
+    </div>
+    <div class="lookup-box">
+      <input type="text" id="lookupQ" autocomplete="off" placeholder="Restaurant name, e.g. Cafe Andora">
+      <div id="lookupResults" class="lookup-results" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="rate" id="rate">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Review a restaurant</div>
+      <h2>Kitchens within 3&nbsp;km of you.</h2>
+      <p>This is the heart of it. The map shows real restaurants around you (live from OpenStreetMap), tap one to see its community grade and leave an honest rating and review. Can't find a place? Add it. The diners hold the pen here — not the delivery apps.</p>
+    </div>
+    <div class="rate-panel">
+      <div class="mapcard">
+        <div class="maphead">
+          <div class="loc">Showing: <b id="locLabel">Mumbai (default)</b></div>
+          <div class="mapbtns">
+            <button class="btn btn-ghost" id="geoBtn" style="padding:8px 14px;font-size:13px">Use my location</button>
+            <button class="btn btn-gold" id="addBtn" style="padding:8px 14px;font-size:13px">Add a kitchen</button>
+          </div>
+        </div>
+        <div class="cityrow" id="cityRow"></div>
+        <div class="mapsearch">
+          <input type="text" id="placeSearch" autocomplete="off" placeholder="Search a restaurant or area — e.g. Koramangala, Cafe Andora">
+          <div class="search-results" id="searchResults" hidden></div>
+        </div>
+        <div class="addmode-banner" id="addBanner">Click the map to drop your kitchen's location…</div>
+        <div id="map"></div>
+        <div class="maplegend">
+          <span><i style="background:var(--green)"></i>Grade A</span>
+          <span><i style="background:var(--amber)"></i>Grade B</span>
+          <span><i style="background:var(--red)"></i>Grade C / D</span>
+          <span><i style="background:var(--muted)"></i>No reviews yet</span>
+        </div>
+        <div class="geo-note">Restaurant names and locations come from OpenStreetMap (open data). Your location is used only in your browser to centre the map — it is never uploaded. Reviews are shared publicly on this register.</div>
+      </div>
+      <div class="rev" id="revCard" aria-live="polite">
+        <div class="rev-empty"><div class="big">Pick a kitchen</div><div>Tap any pin on the map to see its community grade and add your review.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="mine" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Your history</div>
+      <h2>Reviews you've left.</h2>
+      <p>Everything you've rated, remembered on this device. Tap any one to see it on the map again.</p>
+    </div>
+    <div id="myList" class="mylist"></div>
+  </div>
+</section>
+
+<section class="national" id="national">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">The bigger picture</div>
+      <h2>One record. All of India.</h2>
+      <p>Every rating a diner leaves rolls up into a living national picture — the view an administrator uses to see, city by city, where food is safe and where it isn't. These numbers are live.</p>
+    </div>
+    <div class="nat-tiles">
+      <div class="tile"><div class="tn" id="statReviews">—</div><div class="tl">community reviews logged</div></div>
+      <div class="tile"><div class="tn" id="statOutlets">—</div><div class="tl">outlets on the register</div></div>
+      <div class="tile"><div class="tn" id="statScore">—</div><div class="tl">avg community score</div></div>
+      <div class="tile"><div class="tn" id="statCities">—</div><div class="tl">cities live</div></div>
+    </div>
+    <div class="natmap-public"><div id="natmapPublic"></div></div>
+    <p class="mono" style="font-size:11px;color:var(--muted);margin-top:12px">Every dot is a restaurant on the public register · colour = community grade (green A · amber B · red C/D · grey unrated) · size = number of reviews.</p>
+  </div>
+</section>
+
+<div class="modal-bg" id="reportModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <h3 id="reportTitle">Report to the food authorities</h3>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 6px">Community grades raise the alarm. For adulteration, spoiled food, or serious hygiene violations, file an official complaint with the regulator — they can inspect and take action.</p>
+    <div id="reportLinks"></div>
+    <p class="mono" style="font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5">FoodSafe Pro is independent and not affiliated with these bodies. These links open the official government portals.</p>
+    <div class="submitrow" style="margin-top:14px"><button class="btn btn-ghost" id="reportClose">Close</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="addModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <h3 id="addTitle">Add a kitchen</h3>
+    <p style="color:var(--muted);font-size:14px;margin:0">Location picked from the map. Fill in the details to put it on the public register.</p>
+    <label for="fName">Kitchen name</label>
+    <input type="text" id="fName" maxlength="120" placeholder="e.g. Sharma Ji Ka Dhaba">
+    <div class="row2">
+      <div><label for="fCuisine">Cuisine</label><input type="text" id="fCuisine" maxlength="60" placeholder="e.g. North Indian"></div>
+      <div><label for="fCity">City</label><input type="text" id="fCity" maxlength="80" placeholder="e.g. Mumbai"></div>
+    </div>
+    <label for="fAddr">Area / address</label>
+    <input type="text" id="fAddr" maxlength="160" placeholder="e.g. Linking Road, Bandra">
+    <div class="formerr" id="addErr"></div>
+    <div class="submitrow" style="margin-top:16px">
+      <button class="btn btn-stamp" id="addSubmit">Add to register</button>
+      <button class="btn btn-ghost" id="addCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand">
+          <svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4"><circle cx="50" cy="50" r="46"/></g><path d="M35 52l10 10 20-24" fill="none" stroke="var(--gold)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          FoodSafe Pro
+        </div>
+        <p class="discl">A citizens' movement for a public, community-powered food-safety record for India — built to make what we eat accountable and transparent.</p>
+      </div>
+      <div><a href="/#pledge" class="btn btn-stamp">Take the pledge</a></div>
+    </div>
+    <div class="fine" id="footFine">
+      Community-powered register · Reviews are contributed by the public and reflect personal opinions, not official inspection results. Restaurants seeded for launch are illustrative sample data. Not affiliated with, endorsed by, or connected to Tukaram Mundhe, the FSSAI, any government body, or Swiggy / Zomato / Uber Eats / Foodpanda. Names referenced for context only.
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/vendor/maplibre-gl.js"></script>
+<script src="/vendor/leaflet-maplibre-gl.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="/basemap.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

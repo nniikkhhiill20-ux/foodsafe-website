@@ -19,7 +19,7 @@
         (o.fssai ? '<div class="fssai on"><span>FSSAI licence <b>on record</b> · <span class="mono">' + esc(o.fssai) + '</span></span> <a href="https://foscos.fssai.gov.in/" target="_blank" rel="noopener">verify ↗</a></div>' : '') +
         ((o.flags || []).length ? '<p class="rlabel">What diners report</p><div class="flags">' + o.flags.map(function (f) { return '<span class="flag">' + esc(f.flag) + ' <b>' + esc(f.c) + '</b></span>'; }).join('') + '</div>' : '') +
         ((o.reviews || []).length ? '<p class="rlabel">Recent reviews</p><div class="comments">' + o.reviews.map(function (r) { return '<div class="cmt"><div class="meta"><span class="st">' + stars(r.stars).slice(0, r.stars) + '</span> ' + esc(r.author) + ' · ' + rel(r.createdAt) + '</div>' + (r.comment ? '<p>' + esc(r.comment) + '</p>' : '') + '</div>'; }).join('') + '</div>' : '') +
-        '<div class="kp-actions"><a class="btn btn-stamp" href="/#rate">Rate this kitchen</a><a class="btn btn-ghost" href="/">About FoodSafe Pro</a></div>' +
+        '<div class="kp-actions"><a class="btn btn-stamp" href="/diners#rate">Rate this kitchen</a><a class="btn btn-ghost" href="/">About FoodSafe Pro</a></div>' +
       '</div>';
   }).catch(function () { card.innerHTML = '<div class="rev-empty"><div class="big">Not found</div><div>This kitchen is not on the register.</div></div>'; });
 })();
