@@ -23,9 +23,9 @@ app.use(helmet({
       scriptSrc: ["'self'", 'https://unpkg.com', "'unsafe-inline'"],
       styleSrc: ["'self'", 'https://unpkg.com', 'https://fonts.googleapis.com', "'unsafe-inline'"],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      // Basemap: OpenFreeMap vector tiles (MapLibre GL), CARTO raster as a no-WebGL fallback.
+      // Basemap: OpenFreeMap vector tiles (MapLibre GL).
       // OSM's own tile servers are not used: their policy blocks embedding them in apps.
-      imgSrc: ["'self'", 'data:', 'blob:', 'https://unpkg.com', 'https://tiles.openfreemap.org', 'https://*.basemaps.cartocdn.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://unpkg.com', 'https://tiles.openfreemap.org'],
       connectSrc: ["'self'", 'https://tiles.openfreemap.org'],
       workerSrc: ["'self'", 'blob:'],
       childSrc: ["'self'", 'blob:'],

@@ -24,7 +24,7 @@
 
 - **Node + Express** API and static server
 - **PostgreSQL** — geo "within N km" via the haversine formula over `lat`/`lng` (no PostGIS extension needed, so it deploys clean on Railway)
-- **Leaflet** maps on an **OpenFreeMap** vector basemap (MapLibre GL, vendored in `public/vendor/`), with CARTO raster as a no-WebGL fallback. OSM's own tile servers are not used: their usage policy blocks embedding them in apps.
+- **Leaflet** maps on an **OpenFreeMap** vector basemap (MapLibre GL, vendored in `public/vendor/`). Browsers without WebGL get the pins on a plain background. OSM's own tile servers are not used: their usage policy blocks embedding them in apps.
 - Restaurant data near the diner: **OpenStreetMap** via Overpass, merged with the register
 - Auto-migrates the schema and seeds sample data on first boot
 

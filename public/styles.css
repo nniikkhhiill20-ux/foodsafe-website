@@ -419,3 +419,5 @@ body.noscroll{overflow:hidden}
 }
 html{scroll-padding-top:76px}
 @media(max-width:860px){html{scroll-padding-top:112px}.brand{font-size:18px;min-width:0}}
+.no-basemap{background:repeating-linear-gradient(45deg,var(--surface-2),var(--surface-2) 12px,var(--surface) 12px,var(--surface) 24px)!important}
+.basemap-note{background:var(--surface);color:var(--muted);font-size:12px;padding:6px 10px;border-radius:8px;box-shadow:var(--shadow);max-width:260px;line-height:1.4}
