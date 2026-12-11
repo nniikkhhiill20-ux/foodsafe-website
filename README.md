@@ -38,6 +38,7 @@
 4. Open the web service → **Variables** and set:
    - `ADMIN_USER` — admin login (e.g. `admin`)
    - `ADMIN_PASS` — a strong password (protects `/admin`)
+   - `ANTHROPIC_API_KEY` — optional; turns on the AI photo check in the self-audit (Claude reads each evidence photo)
    - `SEED_ON_START` — `true` for the first deploy (seeds sample restaurants), then you can set it to `false`
 5. Deploy. Railway runs `npm install` then `npm start`; the app creates its tables and seeds data on boot.
 6. Under **Settings → Networking**, generate a public domain. Visit it — the movement is live.
@@ -65,6 +66,7 @@ You need a local PostgreSQL 14+ running and its URL in `DATABASE_URL`.
 | `DATABASE_SSL` | force SSL for external Postgres | `false` |
 | `SEED_ON_START` | seed sample data on empty DB | `true` |
 | `ADMIN_USER` / `ADMIN_PASS` | protect `/admin` and `/api/admin/*` | `admin` / (unset ⇒ admin disabled) |
+| `ANTHROPIC_API_KEY` | AI photo check for self-audit evidence (Claude, `claude-opus-5-5`) | unset ⇒ browser-only photo checks |
 | `PORT` | listen port | `3000` (Railway sets this) |
 
 ## API

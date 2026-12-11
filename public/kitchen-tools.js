@@ -50,6 +50,8 @@
 
   var AKEY = 'foodsafe_audit_v1';
   var A = load(AKEY, { ans: {}, notes: {}, photos: {}, meta: {} });
+  // A check still 'pending' from an earlier visit will never finish: ask for a re-upload.
+  Object.keys(A.photos || {}).forEach(function (k) { var a = A.photos[k].ai; if (a && a.verdict === 'pending') A.photos[k].ai = { verdict: 'error', reason: 'AI check was interrupted. Remove the photo and add it again.' }; });
   A.ans = A.ans || {}; A.notes = A.notes || {}; A.photos = A.photos || {}; A.meta = A.meta || {};
   function save() {
     if (!store(AKEY, A)) { // storage full: keep answers, drop photos from storage only
@@ -83,20 +85,23 @@
     });
     list.addEventListener('input', function (e) {
       var n = e.target.getAttribute('data-note'); if (!n) return;
-      A.notes[n] = e.target.value.slice(0, 200); save();
+      A.notes[n] = e.target.value.slice(0, 200); save(); score();
     });
     list.addEventListener('change', function (e) {
       var id = e.target.getAttribute('data-photo'); if (!id || !e.target.files || !e.target.files[0]) return;
       var f = e.target.files[0]; e.target.value = '';
       if (!/^image\//.test(f.type)) { say('That file is not an image.'); return; }
       checkPhoto(f).then(function (r) {
-        A.photos[id] = r; save(); paintItem(id); score();
-        say(r.ok ? 'Photo attached.' : 'Photo attached, but ' + r.issue.toLowerCase() + '. Consider retaking it.');
+        var big = r.big; delete r.big;
+        if (r.ok && AI_ON) r.ai = { verdict: 'pending' };
+        A.photos[id] = r; save(); ITEMS.forEach(function (x) { paintItem(x.id); }); score();
+        say(r.ok ? (r.ai ? 'Photo attached. Checking it with AI…' : 'Photo attached.') : 'Photo attached, but ' + r.issue.toLowerCase() + '. Consider retaking it.');
+        if (r.ai) aiCheck(id, r, big);
       }).catch(function () { say('Could not read that photo.'); });
     });
     list.addEventListener('click', function (e) {
       var x = e.target.closest('[data-rmphoto]'); if (!x) return;
-      delete A.photos[x.getAttribute('data-rmphoto')]; save(); paintItem(x.getAttribute('data-rmphoto')); score();
+      delete A.photos[x.getAttribute('data-rmphoto')]; save(); ITEMS.forEach(function (y) { paintItem(y.id); }); score();
     });
 
     ['aOutlet', 'aLicence', 'aBy'].forEach(function (k) {
@@ -112,8 +117,9 @@
     var v = A.ans[id];
     Array.prototype.forEach.call(row.querySelectorAll('.ab[data-v]'), function (b) { var on = b.getAttribute('data-v') === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     row.classList.toggle('is-no', v === 'no');
-    var p = A.photos[id], ph = $('ph-' + id);
-    ph.innerHTML = p ? '<img src="' + p.src + '" alt="Evidence photo"><span class="pq ' + (p.ok ? 'ok' : 'bad') + '">' + esc(p.ok ? 'Good evidence' : p.issue) + '</span><span class="pt">' + esc(new Date(p.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</span><button type="button" class="prm" data-rmphoto="' + id + '" aria-label="Remove photo">×</button>' : '';
+    var p = A.photos[id], ph = $('ph-' + id), dup = isDuplicate(id), it = ITEMS.filter(function (x) { return x.id === id; })[0];
+    row.classList.toggle('needs-ev', !!(it && it.crit && v === 'yes' && !hasEvidence(id)));
+    ph.innerHTML = p ? '<img src="' + p.src + '" alt="Evidence photo"><span class="pq ' + (hasEvidence(id) ? 'ok' : p.ai && p.ai.verdict === 'pending' && p.ok && !dup ? 'wait' : 'bad') + '">' + esc(dup ? 'Same photo as another item' : !p.ok ? p.issue : aiLabel(p) || 'Good evidence') + '</span>' + (p.ok && !dup && p.ai && p.ai.reason ? '<span class="pai">' + esc(p.ai.reason) + (p.ai.text && p.ai.text.length ? ' <i>Read: ' + esc(p.ai.text.slice(0, 4).join(' · ')) + '</i>' : '') + '</span>' : '') + '<span class="pt">' + esc(new Date(p.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</span><button type="button" class="prm" data-rmphoto="' + id + '" aria-label="Remove photo">×</button>' : '';
   }
 
   // Photo quality check, entirely in the browser: brightness and sharpness
@@ -135,30 +141,98 @@
           ls += lap; ls2 += lap * lap; n++;
         }
         var varLap = n ? ls2 / n - Math.pow(ls / n, 2) : 0;
-        var issue = mean < 45 ? 'Too dark' : mean > 225 ? 'Washed out' : varLap < 40 ? 'Blurry' : '';
+        // 8x8 average hash, to spot the same photo reused for several items
+        var hc = document.createElement('canvas'); hc.width = 8; hc.height = 8;
+        var hx = hc.getContext('2d'); hx.drawImage(img, 0, 0, 8, 8);
+        var hd = hx.getImageData(0, 0, 8, 8).data, hv = [], hs = 0;
+        for (var j = 0; j < 64; j++) { var v = hd[j * 4] + hd[j * 4 + 1] + hd[j * 4 + 2]; hv.push(v); hs += v; }
+        var hash = hv.map(function (v) { return v > hs / 64 ? '1' : '0'; }).join('');
+        var taken = file.lastModified || Date.now(), ageDays = (Date.now() - taken) / 86400000;
+        var issue = mean < 45 ? 'Too dark' : mean > 225 ? 'Washed out' : varLap < 40 ? 'Blurry' : ageDays > 7 ? 'Old photo (' + Math.round(ageDays) + ' days)' : '';
+        var B = 1024, bs = Math.min(1, B / Math.max(img.width, img.height)), bc = document.createElement('canvas');
+        bc.width = Math.max(1, Math.round(img.width * bs)); bc.height = Math.max(1, Math.round(img.height * bs));
+        bc.getContext('2d').drawImage(img, 0, 0, bc.width, bc.height);
+        var big = bc.toDataURL('image/jpeg', 0.8);
         URL.revokeObjectURL(url);
-        resolve({ src: cv.toDataURL('image/jpeg', 0.72), ok: !issue, issue: issue, t: Date.now(), name: String(file.name || '').slice(0, 80) });
+        resolve({ big: big, src: cv.toDataURL('image/jpeg', 0.72), ok: !issue, issue: issue, t: Date.now(), taken: taken, hash: hash, name: String(file.name || '').slice(0, 80) });
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('bad image')); };
       img.src = url;
     });
   }
 
+  // Same image (by 8x8 hash, near-identical allowed) attached to more than one item?
+  function isDuplicate(id) {
+    var p = A.photos[id]; if (!p || !p.hash) return false;
+    return Object.keys(A.photos).some(function (k) {
+      if (k === id || !A.photos[k].hash) return false;
+      var a = p.hash, b = A.photos[k].hash, d = 0;
+      for (var i = 0; i < 64; i++) if (a[i] !== b[i]) d++;
+      return d <= 4;
+    });
+  }
+  // AI photo check (server, Claude): reads text in the photo and says whether
+  // it really shows the item. Off if the server has no API key.
+  var AI_ON = false;
+  fetch('/api/audit/photo-check').then(function (r) { return r.json(); }).then(function (j) {
+    AI_ON = !!(j && j.enabled);
+  }).catch(function () {});
+  function aiCheck(id, rec, big) {
+    var it = ITEMS.filter(function (x) { return x.id === id; })[0];
+    fetch('/api/audit/photo-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: it ? it.text : '', image: big }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+      .then(function (x) {
+        if (A.photos[id] !== rec) return; // photo was replaced or removed meanwhile
+        if (x.ok) rec.ai = { verdict: x.j.verdict, reason: x.j.reason || '', text: x.j.text_found || [] };
+        else if (x.status === 503) rec.ai = { verdict: 'off' };
+        else rec.ai = { verdict: 'error', reason: (x.j && x.j.error) || 'AI check failed. Remove the photo and try again.' };
+        save(); ITEMS.forEach(function (y) { paintItem(y.id); }); score();
+        if (x.ok) say(x.j.verdict === 'pass' ? 'AI check passed.' : 'AI check: ' + (x.j.reason || 'photo not accepted.'));
+      })
+      .catch(function () {
+        if (A.photos[id] !== rec) return;
+        rec.ai = { verdict: 'error', reason: 'AI check failed. Remove the photo and try again.' };
+        save(); paintItem(id); score();
+      });
+  }
+  function aiBlock(p) { return !!(p && p.ai && p.ai.verdict !== 'pass' && p.ai.verdict !== 'off'); }
+  function aiLabel(p) {
+    var a = p && p.ai; if (!a || a.verdict === 'off') return '';
+    return a.verdict === 'pending' ? 'AI checking…' : a.verdict === 'pass' ? 'AI: matches item' : a.verdict === 'unclear' ? 'AI: can’t confirm' : a.verdict === 'fail' ? 'AI: doesn’t match' : 'AI check failed';
+  }
+  // A photo counts as evidence only if it passed the quality checks, isn't
+  // reused, and (when the AI check is on) the AI confirmed it shows the item.
+  function hasEvidence(id) { var p = A.photos[id]; return !!(p && p.ok && !isDuplicate(id) && !aiBlock(p)); }
+
+  function whyNoEv(id) {
+    var p = A.photos[id]; if (!p) return 'Critical "Yes" needs a photo';
+    if (isDuplicate(id)) return 'Same photo used for another item';
+    if (!p.ok) return 'Photo not usable: ' + p.issue.toLowerCase();
+    if (p.ai && p.ai.verdict === 'pending') return 'AI is still checking the photo';
+    return 'AI check: ' + (p.ai && p.ai.reason ? p.ai.reason : 'photo not accepted');
+  }
+  // Scoring: a "Yes" only earns full marks with photo evidence. A critical
+  // "Yes" without evidence earns nothing; a non-critical one earns half.
   function compute() {
-    var got = 0, max = 0, done = 0, crit = [], photos = 0, bySec = {};
+    var got = 0, max = 0, done = 0, crit = [], photos = 0, unproven = [], bySec = {}, missing = [];
     ITEMS.forEach(function (it) {
-      var v = A.ans[it.id], w = it.crit ? 2 : 1;
+      var v = A.ans[it.id], w = it.crit ? 2 : 1, ev = hasEvidence(it.id);
       if (A.photos[it.id]) photos++;
       if (!bySec[it.sec]) bySec[it.sec] = { got: 0, max: 0 };
-      if (v) done++;
+      if (v) done++; else missing.push({ it: it, why: 'Not answered' });
+      if (v === 'na' && it.crit && !(A.notes[it.id] || '').trim()) missing.push({ it: it, why: 'Critical item marked N/A: add a note saying why' });
       if (v === 'na' || !v) return;
       max += w; bySec[it.sec].max += w;
-      if (v === 'yes') { got += w; bySec[it.sec].got += w; }
+      if (v === 'yes') {
+        var e = ev ? w : it.crit ? 0 : w / 2;
+        got += e; bySec[it.sec].got += e;
+        if (!ev) { unproven.push(it); if (it.crit) missing.push({ it: it, why: whyNoEv(it.id) }); }
+      }
       if (v === 'no' && it.crit) crit.push(it);
     });
     var pct = max ? Math.round(got / max * 100) : 0;
     var risk = !done ? '' : crit.length ? 'high' : pct < 75 ? 'medium' : 'low';
-    return { pct: pct, done: done, total: ITEMS.length, crit: crit, photos: photos, risk: risk, bySec: bySec };
+    return { pct: pct, done: done, total: ITEMS.length, crit: crit, photos: photos, unproven: unproven, missing: missing, risk: risk, bySec: bySec };
   }
 
   function score() {
@@ -166,6 +240,10 @@
     var r = compute();
     $('aScore').textContent = r.pct; $('aDone').textContent = r.done; $('aTotal').textContent = r.total;
     $('aCrit').textContent = r.crit.length; $('aPhotos').textContent = r.photos;
+    var g = $('aGate');
+    if (g) g.innerHTML = !r.done ? '' : r.missing.length
+      ? '<b>' + r.missing.length + ' thing' + (r.missing.length === 1 ? '' : 's') + ' to finish before a report</b>' + (r.unproven.length ? '<span>' + r.unproven.length + ' "Yes" answer' + (r.unproven.length === 1 ? ' has' : 's have') + ' no photo, so ' + (r.unproven.length === 1 ? 'it scores' : 'they score') + ' lower.</span>' : '')
+      : '<b class="okg">Ready for a report</b>' + (r.unproven.length ? '<span>' + r.unproven.length + ' non-critical "Yes" without a photo still score half.</span>' : '');
     var C = 2 * Math.PI * 50, fg = $('dialFg');
     fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C * (1 - r.pct / 100);
     fg.style.stroke = r.risk === 'high' ? 'var(--red)' : r.risk === 'medium' ? 'var(--amber)' : r.risk === 'low' ? 'var(--green)' : 'var(--line)';
@@ -187,7 +265,13 @@
   var lastPrint = '';
   async function buildReport() {
     var r = compute();
-    if (r.done < Math.ceil(ITEMS.length / 2)) { say('Answer at least half the items first.'); return; }
+    if (r.missing.length) {
+      var first = r.missing[0];
+      say(r.missing.length + ' item' + (r.missing.length === 1 ? '' : 's') + ' to finish first. First one: ' + first.why + '.');
+      var row = list.querySelector('.aitem[data-id="' + first.it.id + '"]');
+      if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('flash'); setTimeout(function () { row.classList.remove('flash'); }, 1600); }
+      return;
+    }
     var now = new Date();
     var meta = { outlet: (A.meta.aOutlet || '').trim() || 'Unnamed outlet', licence: (A.meta.aLicence || '').replace(/\s/g, ''), by: (A.meta.aBy || '').trim() };
     var reportId = 'FSP-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -196,19 +280,20 @@
     lastPrint = fp;
     var label = { yes: 'Yes', no: 'No', na: 'N/A' };
     $('reportDoc').innerHTML =
-      '<header class="rd-head"><div><div class="rd-brand">FoodSafe Pro</div><h2>Hygiene readiness self-audit</h2></div><div class="rd-id"><b>' + esc(reportId) + '</b><span>' + esc(now.toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short' })) + '</span></div></header>' +
+      '<div class="rd-wm" aria-hidden="true">SELF-DECLARED · NOT VERIFIED</div>' +
+      '<header class="rd-head"><div><div class="rd-brand">FoodSafe Pro</div><h2>Self-declared hygiene readiness report</h2><div class="rd-notcert">Not a certificate. Answers are the owner\'s own and have not been checked by a verifier.</div></div><div class="rd-id"><b>' + esc(reportId) + '</b><span>' + esc(now.toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short' })) + '</span></div></header>' +
       '<div class="rd-sum"><div><small>Outlet</small><b>' + esc(meta.outlet) + '</b></div><div><small>FSSAI licence / reg.</small><b>' + esc(meta.licence || 'Not given') + '</b></div><div><small>Audited by</small><b>' + esc(meta.by || 'Not given') + '</b></div>' +
-        '<div><small>Readiness</small><b class="big">' + r.pct + '%</b></div><div><small>Risk</small><b class="rk ' + r.risk + '">' + esc(r.risk.charAt(0).toUpperCase() + r.risk.slice(1)) + '</b></div><div><small>Answered · photos</small><b>' + r.done + '/' + r.total + ' · ' + r.photos + '</b></div></div>' +
+        '<div><small>Readiness</small><b class="big">' + r.pct + '%</b></div><div><small>Risk</small><b class="rk ' + r.risk + '">' + esc(r.risk.charAt(0).toUpperCase() + r.risk.slice(1)) + '</b></div><div><small>Answered · with photo evidence</small><b>' + r.done + '/' + r.total + ' · ' + ITEMS.filter(function (it) { return hasEvidence(it.id); }).length + '</b></div></div>' +
       (r.crit.length ? '<div class="rd-crit"><b>Critical gaps to fix first</b><ul>' + r.crit.map(function (it) { return '<li>' + esc(it.text) + '</li>'; }).join('') + '</ul></div>' : '') +
       SECTIONS.map(function (s) {
         return '<h3>' + esc(s.name) + '</h3><table class="rd-t"><thead><tr><th>Item</th><th>Answer</th><th>Evidence</th></tr></thead><tbody>' + s.items.map(function (it) {
           var id = it[0], v = A.ans[id], p = A.photos[id];
           return '<tr class="' + (v === 'no' ? 'no' : '') + '"><td>' + esc(it[1]) + (it[2] ? ' <span class="crit">Critical</span>' : '') + (A.notes[id] ? '<div class="rd-note">' + esc(A.notes[id]) + '</div>' : '') + '</td><td class="ans">' + (v ? label[v] : '—') + '</td><td>' +
-            (p ? '<img src="' + p.src + '" alt="Evidence"><div class="rd-pq">' + esc(p.ok ? 'Good' : p.issue) + ' · ' + esc(new Date(p.t).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })) + '</div>' : '<span class="rd-none">None</span>') + '</td></tr>';
+            (p ? '<img src="' + p.src + '" alt="Evidence"><div class="rd-pq">' + esc(isDuplicate(id) ? 'Reused photo' : !p.ok ? p.issue : aiLabel(p) || 'Good') + ' · taken ' + esc(new Date(p.taken || p.t).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })) + '</div>' + (p.ai && p.ai.text && p.ai.text.length ? '<div class="rd-ocr">Text read: ' + esc(p.ai.text.slice(0, 4).join(' · ')) + '</div>' : '') : '<span class="rd-none">' + (v === 'yes' ? 'None: self-declared' : 'None') + '</span>') + '</td></tr>';
         }).join('') + '</tbody></table>';
       }).join('') +
       '<footer class="rd-foot"><div><b>Report fingerprint (SHA-256)</b><code>' + esc(fp || 'unavailable in this browser') + '</code><p>The fingerprint is calculated from every answer, note and photo in this report. If anything is changed, the fingerprint no longer matches.</p></div>' +
-      '<div class="rd-sign"><span>Owner signature</span><span>Verifier signature (FoodSafe Pro)</span></div>' +
+      '<div class="rd-sign"><span>Owner signature</span><span>FoodSafe Pro verifier: <b>visit pending</b></span></div>' +
       '<p class="rd-disc">Self-assessment prepared with FoodSafe Pro. It is not an FSSAI inspection, licence or official Hygiene Rating, and is not verified until signed by a FoodSafe Pro verifier.</p></footer>';
     $('reportView').hidden = false; document.body.classList.add('noscroll');
     $('reportView').scrollTop = 0;

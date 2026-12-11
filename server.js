@@ -34,6 +34,9 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
 }));
 app.use(compression());
+// AI photo check takes larger bodies (one downscaled image), so it is mounted
+// before the global 32kb JSON parser.
+app.use(require('./src/photo-check'));
 app.use(express.json({ limit: '32kb' }));
 app.use(cookieParser());
 
