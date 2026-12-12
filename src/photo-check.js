@@ -7,7 +7,8 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const Anthropic = require('@anthropic-ai/sdk');
 
-const MODEL = 'claude-opus-5-5';
+// Haiku keeps each check to a fraction of a US cent. Override with PHOTO_CHECK_MODEL.
+const MODEL = process.env.PHOTO_CHECK_MODEL || 'claude-haiku-5-5';
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 
 const SCHEMA = {
@@ -45,11 +46,9 @@ router.post('/api/audit/photo-check', limiter, express.json({ limit: '1.5mb' }),
   if (m[2].length > 1_400_000) return res.status(413).json({ error: 'Image too large.' });
 
   try {
-    const msg = await client.beta.messages.create({
+    const msg = await client.messages.create({
       model: MODEL,
-      max_tokens: 2000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      max_tokens: 1024,
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
       system: SYSTEM,
       messages: [{

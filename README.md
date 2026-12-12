@@ -66,7 +66,7 @@ You need a local PostgreSQL 14+ running and its URL in `DATABASE_URL`.
 | `DATABASE_SSL` | force SSL for external Postgres | `false` |
 | `SEED_ON_START` | seed sample data on empty DB | `true` |
 | `ADMIN_USER` / `ADMIN_PASS` | protect `/admin` and `/api/admin/*` | `admin` / (unset ⇒ admin disabled) |
-| `ANTHROPIC_API_KEY` | AI photo check for self-audit evidence (Claude, `claude-opus-5-5`) | unset ⇒ browser-only photo checks |
+| `ANTHROPIC_API_KEY` | AI photo check for self-audit evidence (Claude Haiku by default; set `PHOTO_CHECK_MODEL` to change) | unset ⇒ browser-only photo checks |
 | `PORT` | listen port | `3000` (Railway sets this) |
 
 ## API
