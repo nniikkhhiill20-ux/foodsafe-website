@@ -367,7 +367,7 @@ function mapNom(j) {
   return (j || []).map((x) => ({
     label: x.display_name, name: x.name || x.display_name.split(',')[0],
     lat: parseFloat(x.lat), lng: parseFloat(x.lon),
-    osmType: x.osm_type, osmId: x.osm_id, type: x.type,
+    osmType: x.osm_type, osmId: x.osm_id, type: x.type, cls: x.class || x.category || '',
     city: (x.address && (x.address.city || x.address.town || x.address.suburb || x.address.village || x.address.state_district)) || '',
   })).filter((x) => isFinite(x.lat) && isFinite(x.lng)).slice(0, 6);
 }
