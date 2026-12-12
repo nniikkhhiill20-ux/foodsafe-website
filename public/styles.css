@@ -483,3 +483,8 @@ a.choice:hover{border-color:var(--stamp);transform:translateY(-2px)}
 .aprior-note:empty{display:none}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--blue);text-decoration:underline;cursor:pointer}
 .aprior-first{border-top:0;margin:0 0 4px;padding:0 0 12px;border-bottom:1px solid var(--line)}
+.misslist{list-style:none;margin:12px 0 0;padding:0;max-height:min(50vh,420px);overflow:auto;display:grid;gap:6px}
+.misslist button{display:block;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;color:var(--ink);font:inherit;min-height:44px}
+.misslist button:hover{border-color:var(--stamp)}
+.misslist b{display:block;font-size:14px;font-weight:600}
+.misslist span{display:block;font-size:13px;color:var(--stamp)}
