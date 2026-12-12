@@ -286,15 +286,32 @@
   }
 
   var lastPrint = '';
+  // Popup listing everything that blocks the report, each with a jump link.
+  function goToItem(id) {
+    $('missModal').classList.remove('on');
+    var row = list.querySelector('.aitem[data-id="' + id + '"]');
+    if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('flash'); setTimeout(function () { row.classList.remove('flash'); }, 1600); }
+  }
+  function showMissing(missing) {
+    var photos = missing.filter(function (m) { return /photo|AI/i.test(m.why); }).length;
+    $('missTitle').textContent = photos ? 'Please attach photos first' : 'A few items to finish first';
+    $('missLead').textContent = missing.length + ' item' + (missing.length === 1 ? '' : 's') + ' must be done before the report can be made.' + (photos ? ' Every critical item answered “Yes” needs a clear, recent photo of its own.' : '');
+    $('missList').innerHTML = missing.map(function (m) {
+      return '<li><button type="button" data-go="' + m.it.id + '"><b>' + esc(m.it.text) + '</b><span>' + esc(m.why) + '</span></button></li>';
+    }).join('');
+    $('missGo').onclick = function () { goToItem(missing[0].it.id); };
+    $('missModal').classList.add('on');
+  }
+  if ($('missModal')) {
+    $('missList').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) goToItem(b.getAttribute('data-go')); });
+    $('missClose').onclick = function () { $('missModal').classList.remove('on'); };
+    $('missModal').addEventListener('click', function (e) { if (e.target === $('missModal')) $('missModal').classList.remove('on'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('missModal').classList.remove('on'); });
+  }
+
   async function buildReport() {
     var r = compute();
-    if (r.missing.length) {
-      var first = r.missing[0];
-      say(r.missing.length + ' item' + (r.missing.length === 1 ? '' : 's') + ' to finish first. First one: ' + first.why + '.');
-      var row = list.querySelector('.aitem[data-id="' + first.it.id + '"]');
-      if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('flash'); setTimeout(function () { row.classList.remove('flash'); }, 1600); }
-      return;
-    }
+    if (r.missing.length) { showMissing(r.missing); return; }
     var now = new Date();
     var meta = { outlet: (A.meta.aOutlet || '').trim() || 'Unnamed outlet', licence: (A.meta.aLicence || '').replace(/\s/g, ''), by: (A.meta.aBy || '').trim(),
       prior: A.meta.aPrior === 'yes' ? { audited: 'yes', type: A.meta.aPType || '', agency: (A.meta.aPAgency || '').trim(), date: A.meta.aPDate || '', result: (A.meta.aPResult || '').trim(), cert: (A.meta.aPCert || '').trim() } : { audited: A.meta.aPrior || 'not answered' } };

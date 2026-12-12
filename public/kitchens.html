@@ -165,6 +165,15 @@
   </div>
 </div>
 
+<div class="modal-bg" id="missModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="missTitle">
+    <h3 id="missTitle">Please attach photos first</h3>
+    <p id="missLead" style="color:var(--muted);font-size:14px;margin:0"></p>
+    <ul class="misslist" id="missList"></ul>
+    <div class="submitrow" style="margin-top:14px"><button class="btn btn-stamp" type="button" id="missGo">Go to the first one</button><button class="btn btn-ghost" type="button" id="missClose">Close</button></div>
+  </div>
+</div>
+
 <div class="report-view" id="reportView" hidden>
   <div class="report-bar"><button class="btn btn-stamp" type="button" id="rPrint">Print or save as PDF</button><button class="btn btn-ghost" type="button" id="rCopy">Copy fingerprint</button><button class="btn btn-ghost" type="button" id="rClose">Close</button><span class="rsaved" id="rSaved"></span></div>
   <article class="report-doc" id="reportDoc"></article>
