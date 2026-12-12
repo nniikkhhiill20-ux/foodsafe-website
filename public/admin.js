@@ -87,6 +87,21 @@
   load();
   loadModeration();
 
+  // ---- self-audit reports ----
+  (async function loadAudits() {
+    var el = document.getElementById('auditRows'); if (!el) return;
+    try {
+      var r = await fetch('/api/admin/audits', { headers: { 'Accept': 'application/json' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var list = (await r.json()).audits || [];
+      el.innerHTML = list.length ? list.map(function (a) {
+        return '<div class="modrow"><div class="modmain"><b>' + esc(a.outlet) + '</b> <span class="r">' + esc(a.score) + '% · ' + esc(a.risk) + ' risk · ' + esc(a.answered) + ' answered · ' + a.photos.length + ' photos</span>' +
+          '<div class="modcmt">' + esc(a.reportId) + (a.licence ? ' · FSSAI ' + esc(a.licence) : '') + (a.by ? ' · by ' + esc(a.by) : '') + ' · previous audit: ' + esc(a.prior && a.prior.audited === 'yes' ? [a.prior.type, a.prior.agency, a.prior.date, a.prior.result].filter(Boolean).join(', ') || 'yes' : (a.prior && a.prior.audited) || 'not answered') + ' · ' + new Date(a.createdAt).toLocaleString('en-IN') + ' · ' + esc(a.status) + '</div>' +
+          '<div class="auditphotos">' + a.photos.map(function (p) { return '<a href="/api/admin/audit-photo/' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener" title="' + esc(p.item) + (p.counted ? '' : ' (not counted)') + '"><img loading="lazy" src="/api/admin/audit-photo/' + encodeURIComponent(p.id) + '" alt="Evidence for ' + esc(p.item) + '"' + (p.counted ? '' : ' class="nc"') + '></a>'; }).join('') + '</div></div></div>';
+      }).join('') : '<div class="modrow"><span class="modcmt">No reports yet.</span></div>';
+    } catch (e) { el.innerHTML = '<div class="modrow"><span class="modcmt">Could not load reports.</span></div>'; }
+  })();
+
   // ---- early-access leads ----
   (async function loadLeads() {
     var el = document.getElementById('leadRows'); if (!el) return;
