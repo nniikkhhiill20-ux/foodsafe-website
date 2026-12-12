@@ -21,7 +21,8 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", 'https://unpkg.com', "'unsafe-inline'"],
+      // No inline scripts: blocks most injected-script (XSS) attacks.
+      scriptSrc: ["'self'", 'https://unpkg.com'],
       styleSrc: ["'self'", 'https://unpkg.com', 'https://fonts.googleapis.com', "'unsafe-inline'"],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       // Basemap: OpenFreeMap vector tiles (MapLibre GL).
@@ -30,11 +31,27 @@ app.use(helmet({
       connectSrc: ["'self'", 'https://tiles.openfreemap.org'],
       workerSrc: ["'self'", 'blob:'],
       childSrc: ["'self'", 'blob:'],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
     },
   },
   crossOriginEmbedderPolicy: false,
+  strictTransportSecurity: { maxAge: 63072000, includeSubDomains: true },
 }));
 app.use(compression());
+
+// ---- rate limiters ----
+const limit = (windowMs, max, msg, extra) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { error: msg }, ...extra });
+// Every API call: a ceiling no real visitor reaches, so one script cannot flood the server.
+app.use('/api/', limit(15 * 60 * 1000, 600, 'Too many requests — slow down and try again in a few minutes.'));
+// Calls that hit outside map services (OpenStreetMap). Keeps us inside their fair-use rules.
+const lookupLimiter = limit(60 * 1000, 30, 'Too many map searches — wait a minute.');
+// AI photo checks cost money per call: a site-wide daily ceiling (PHOTO_CHECK_DAILY_MAX, default 1000).
+app.post('/api/audit/photo-check', limit(24 * 60 * 60 * 1000, parseInt(process.env.PHOTO_CHECK_DAILY_MAX, 10) || 1000,
+  'The photo check has reached today\'s limit. Please try again tomorrow.', { keyGenerator: () => 'all' }));
+const writeLimiter = limit(60 * 60 * 1000, 40, 'Too many submissions — try again later.');
+const addLimiter = limit(60 * 60 * 1000, 15, 'Too many new kitchens added — try again later.');
+
 // AI photo check takes larger bodies (one downscaled image), so it is mounted
 // before the global 32kb JSON parser.
 app.use(require('./src/photo-check'));
@@ -45,9 +62,6 @@ const FLAGS = ['Clean kitchen', 'Fresh food', 'Great packaging', 'Reused oil', '
 const GRADE = (avg) => { const s = avg * 20; return s >= 82 ? 'A' : s >= 64 ? 'B' : s >= 45 ? 'C' : 'D'; };
 const clientHash = (req) => crypto.createHash('sha256').update((req.ip || '') + '|foodsafe').digest('hex').slice(0, 32);
 
-// ---- rate limiters ----
-const writeLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many submissions — try again later.' } });
-const addLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 15, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many new kitchens added — try again later.' } });
 
 // =====================  PUBLIC API  =====================
 
@@ -144,6 +158,14 @@ app.post('/api/reviews/:id/report', writeLimiter, async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!isFinite(id)) return res.status(400).json({ error: 'bad id' });
   try {
+    // Count each visitor once per review.
+    const first = await query(
+      'INSERT INTO review_reports (review_id, ip_hash) SELECT id, $2 FROM reviews WHERE id=$1 ON CONFLICT DO NOTHING RETURNING review_id',
+      [id, clientHash(req)]);
+    if (!first.rows.length) {
+      const cur = await query('SELECT status FROM reviews WHERE id=$1', [id]);
+      return res.json({ ok: true, hidden: cur.rows.length ? cur.rows[0].status === 'hidden' : true });
+    }
     const { rows } = await query(
       "UPDATE reviews SET reports = reports + 1, status = CASE WHEN reports + 1 >= $2 THEN 'hidden' ELSE status END WHERE id=$1 AND status='live' RETURNING status",
       [id, AUTO_HIDE_REPORTS]);
@@ -232,6 +254,11 @@ app.get('/api/stats', async (_req, res) => {
 // API (open data, ODbL). Fetched server-side (no CORS/CSP issues), cached
 // briefly, and merged with our own reviewed outlets.
 const placeCache = new Map(); // key -> { t, v }
+// Keep caches from growing without limit (each map search adds an entry).
+function cacheSet(cache, key, v) {
+  if (cache.size >= 2000) cache.delete(cache.keys().next().value);
+  cache.set(key, { t: Date.now(), v });
+}
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
@@ -273,7 +300,7 @@ async function overpassNear(lat, lng, radius) {
         if (plat == null || plng == null) return null;
         return { osmId: e.type + '/' + e.id, name: String(t.name).slice(0, 120), cuisine: String(t.cuisine || t.amenity || '').replace(/_/g, ' ').slice(0, 60), city: String(t['addr:city'] || '').slice(0, 80), lat: plat, lng: plng };
       }).filter(Boolean);
-      placeCache.set(key, { t: Date.now(), v: places });
+      cacheSet(placeCache, key, places);
       return places;
     } catch (e) { lastErr = new Error(url.split('/')[2] + ': ' + e.message); }
   }
@@ -281,7 +308,7 @@ async function overpassNear(lat, lng, radius) {
 }
 
 // Merged nearby: real OSM places + our reviewed/community outlets.
-app.get('/api/places/near', async (req, res) => {
+app.get('/api/places/near', lookupLimiter, async (req, res) => {
   const lat = parseFloat(req.query.lat), lng = parseFloat(req.query.lng);
   let radius = parseInt(req.query.radius, 10);
   if (!isFinite(lat) || !isFinite(lng)) return res.status(400).json({ error: 'lat and lng are required' });
@@ -372,7 +399,7 @@ function mapNom(j) {
     city: (x.address && (x.address.city || x.address.town || x.address.suburb || x.address.village || x.address.state_district)) || '',
   })).filter((x) => isFinite(x.lat) && isFinite(x.lng)).slice(0, 6);
 }
-app.get('/api/geocode', async (req, res) => {
+app.get('/api/geocode', lookupLimiter, async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 120);
   if (q.length < 2) return res.json({ results: [] });
   const lat = parseFloat(req.query.lat), lng = parseFloat(req.query.lng);
@@ -388,7 +415,7 @@ app.get('/api/geocode', async (req, res) => {
       results = mapNom(await nominatim(q, vb));
     }
     if (!results.length) results = mapNom(await nominatim(q, '')); // fall back to all-India
-    geoCache.set(key, { t: Date.now(), v: results });
+    cacheSet(geoCache, key, results);
     res.json({ results });
   } catch (e) { console.warn('[geocode]', e.message); res.json({ results: [], error: true }); }
 });
@@ -436,19 +463,45 @@ app.get('/r/:id', (req, res) => {
 });
 
 // =====================  ADMIN  =====================
-function adminAuth(req, res, next) {
+// Compare secrets in constant time, so response timing does not leak them.
+function sameSecret(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+if (process.env.ADMIN_PASS && (process.env.ADMIN_PASS.length < 12 || process.env.ADMIN_PASS === 'change-me-please')) {
+  console.warn('[admin] ADMIN_PASS is weak. Use a long random password (16+ characters).');
+}
+// Wrong-password attempts: 20 per 15 minutes per visitor, then locked out for the rest of the window.
+const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true,
+  message: 'Too many wrong passwords. Try again in 15 minutes.' });
+function adminCheck(req, res, next) {
   const user = process.env.ADMIN_USER || 'admin';
   const pass = process.env.ADMIN_PASS || '';
   if (!pass) return res.status(503).send('Admin console disabled: set ADMIN_PASS.');
+  res.set('Cache-Control', 'no-store');
+  // Admin changes must come from our own admin page, not from another website
+  // the admin happens to visit while logged in (cross-site request forgery).
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    const site = req.get('sec-fetch-site');
+    const origin = req.get('origin');
+    const host = req.get('host');
+    const sameOrigin = site ? site === 'same-origin' : (!origin || origin === req.protocol + '://' + host);
+    if (!sameOrigin) return res.status(403).json({ error: 'cross-site request blocked' });
+  }
   const hdr = req.headers.authorization || '';
   const [scheme, encoded] = hdr.split(' ');
   if (scheme === 'Basic' && encoded) {
-    const [u, p] = Buffer.from(encoded, 'base64').toString().split(':');
-    if (u === user && p === pass) return next();
+    const decoded = Buffer.from(encoded, 'base64').toString();
+    const i = decoded.indexOf(':');
+    const u = i >= 0 ? decoded.slice(0, i) : decoded;
+    const p = i >= 0 ? decoded.slice(i + 1) : '';
+    if (sameSecret(u, user) & sameSecret(p, pass)) return next();
   }
   res.set('WWW-Authenticate', 'Basic realm="FoodSafe Pro Admin"');
   res.status(401).send('Authentication required.');
 }
+const adminAuth = [adminLoginLimiter, adminCheck];
 
 // Every live outlet with aggregates, for the national map (public, read-only data).
 async function nationalMapData() {
@@ -519,6 +572,7 @@ app.get('/api/admin/leads', adminAuth, async (_req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
+app.get('/admin.html', (_req, res) => res.redirect('/admin'));
 app.get('/admin', adminAuth, (_req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 
 // ---- static (after routes) ----

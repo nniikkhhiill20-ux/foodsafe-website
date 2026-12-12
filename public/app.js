@@ -3,7 +3,7 @@
   var FLAGSET = ['Clean kitchen', 'Fresh food', 'Great packaging', 'Reused oil', 'Stale / spoiled', 'Pest seen', 'Overpriced'];
   var COLORS = { A: '#1E9E5A', B: '#E8912B', C: '#E0432F', D: '#A32118', none: '#8595A0' };
   function gradeColor(g) { return COLORS[g] || COLORS.none; }
-  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
   function starStr(avg) { var f = Math.round(avg), s = ''; for (var i = 1; i <= 5; i++) s += i <= f ? '★' : '☆'; return s; }
   function relTime(iso) {
     var d = (Date.now() - new Date(iso).getTime()) / 86400000;

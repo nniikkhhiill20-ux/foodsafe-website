@@ -4,7 +4,7 @@
   // Old links to sections that moved off the homepage.
   var MOVED = { kitchens: '/kitchens', audit: '/kitchens', badge: '/kitchens', pricing: '/kitchens', rate: '/diners', mine: '/diners', national: '/diners', lookup: '/diners' };
   var h = location.hash.slice(1); if (MOVED[h]) { location.replace(MOVED[h] + '#' + h); return; }
-  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
   function nfmt(n) { return Number(n).toLocaleString('en-IN'); }
   var toastEl = document.getElementById('toast'), toastT;
   function say(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('show'); }, 2600); }
