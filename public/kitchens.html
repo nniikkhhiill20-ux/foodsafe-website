@@ -63,10 +63,7 @@
     <div class="audit-grid">
       <div class="audit-main">
         <div class="audit-meta">
-          <div><label for="aOutlet">Outlet name</label><input type="text" id="aOutlet" maxlength="120" placeholder="e.g. Sharma Ji Ka Dhaba, Bandra"></div>
-          <div><label for="aLicence">FSSAI licence / registration no.</label><input type="text" id="aLicence" maxlength="14" inputmode="numeric" placeholder="14 digits"></div>
-          <div><label for="aBy">Filled in by</label><input type="text" id="aBy" maxlength="60" placeholder="Your name"></div>
-          <fieldset class="aprior">
+          <fieldset class="aprior aprior-first">
             <legend>Has this outlet ever had a hygiene audit or inspection?</legend>
             <div class="aprior-opts">
               <label><input type="radio" name="aPrior" value="no"> No, never audited</label>
@@ -82,6 +79,9 @@
             </div>
             <p class="aprior-note" id="aPriorNote"></p>
           </fieldset>
+          <div><label for="aOutlet">Outlet name</label><input type="text" id="aOutlet" maxlength="120" placeholder="e.g. Sharma Ji Ka Dhaba, Bandra"></div>
+          <div><label for="aLicence">FSSAI licence / registration no.</label><input type="text" id="aLicence" maxlength="14" inputmode="numeric" placeholder="14 digits"></div>
+          <div><label for="aBy">Filled in by</label><input type="text" id="aBy" maxlength="60" placeholder="Your name"></div>
         </div>
         <div id="auditList"></div>
       </div>
