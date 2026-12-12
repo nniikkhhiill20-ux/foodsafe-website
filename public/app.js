@@ -384,29 +384,54 @@
   }
 
   // ---------------- look up a restaurant's public record ----------------
+  // Shows places already on the register first, then matching places from
+  // OpenStreetMap that nobody has rated yet, so the search is useful before
+  // the register has many reviews.
   (function () {
-    var inp = document.getElementById('lookupQ'), out = document.getElementById('lookupResults'), t = null, seq = 0;
+    var inp = document.getElementById('lookupQ'), out = document.getElementById('lookupResults'), t = null, seq = 0, osmList = [];
     if (!inp) return;
+    function norm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
     inp.addEventListener('input', function () {
       clearTimeout(t); var q = inp.value.trim();
       if (q.length < 2) { out.innerHTML = ''; return; }
       t = setTimeout(async function () {
         var my = ++seq;
-        try {
-          var d = await api('/api/search/restaurants?q=' + encodeURIComponent(q));
-          if (my !== seq) return;
-          var list = d.results || [];
-          out.innerHTML = list.length ? list.map(function (r) {
-            var g = r.grade ? '<span class="lk-g" style="background:' + gradeColor(r.grade) + '">' + r.grade + '</span>' : '<span class="lk-g" style="background:' + COLORS.none + '">–</span>';
-            return '<a class="lk-row" href="/r/' + r.id + '">' + g + '<span><b>' + esc(r.name) + '</b><small>' + esc([r.cuisine, r.city].filter(Boolean).join(' · ')) + ' · ' + (r.reviewCount ? nfmt(r.reviewCount) + ' reviews' : 'no reviews yet') + '</small></span><span class="lk-go">Open record →</span></a>';
-          }).join('') : '<div class="lk-none">Not on the register yet. <button type="button" class="linkbtn" id="lkMap">Find it on the map and rate it</button></div>';
-          var lb = document.getElementById('lkMap');
-          if (lb) lb.onclick = function () {
-            var sb = document.getElementById('placeSearch'); sb.value = q; sb.dispatchEvent(new Event('input'));
-            document.getElementById('rate').scrollIntoView({ behavior: 'smooth', block: 'start' }); sb.focus({ preventScroll: true });
-          };
-        } catch (e) { out.innerHTML = '<div class="lk-none">Search failed. Try again.</div>'; }
-      }, 250);
+        out.innerHTML = '<div class="lk-none">Searching…</div>';
+        var c = map.getCenter();
+        var both = await Promise.all([
+          api('/api/search/restaurants?q=' + encodeURIComponent(q)).catch(function () { return null; }),
+          api('/api/geocode?q=' + encodeURIComponent(q) + '&lat=' + c.lat + '&lng=' + c.lng).catch(function () { return null; })
+        ]);
+        if (my !== seq) return;
+        if (!both[0] && !both[1]) { out.innerHTML = '<div class="lk-none">Search failed. Try again.</div>'; return; }
+        var reg = (both[0] && both[0].results) || [];
+        var seen = {}; reg.forEach(function (r) { seen[norm(r.name) + '|' + norm(r.city)] = 1; seen[norm(r.name) + '|'] = 1; });
+        osmList = ((both[1] && both[1].results) || []).filter(function (r) {
+          var single = r.osmType && r.osmId && AREA_CLASSES.indexOf(r.cls) < 0 && r.type !== 'administrative';
+          var nm = r.name || r.label.split(', ')[0];
+          return single && !seen[norm(nm) + '|' + norm(r.city)] && !seen[norm(nm) + '|'];
+        }).slice(0, 5);
+        var html = reg.map(function (r) {
+          var g = r.grade ? '<span class="lk-g" style="background:' + gradeColor(r.grade) + '">' + r.grade + '</span>' : '<span class="lk-g" style="background:' + COLORS.none + '">–</span>';
+          return '<a class="lk-row" href="/r/' + r.id + '">' + g + '<span><b>' + esc(r.name) + '</b><small>' + esc([r.cuisine, r.city].filter(Boolean).join(' · ')) + ' · ' + (r.reviewCount ? nfmt(r.reviewCount) + ' reviews' : 'no reviews yet') + '</small></span><span class="lk-go">Open record →</span></a>';
+        }).join('');
+        html += osmList.map(function (r, i) {
+          var parts = r.label.split(', '), nm = r.name || parts[0];
+          return '<button type="button" class="lk-row lk-new" data-osm="' + i + '"><span class="lk-g" style="background:' + COLORS.none + '">–</span><span><b>' + esc(nm) + '</b><small>' + esc(parts.slice(1, 4).join(', ')) + ' · No reviews yet. Be the first to rate it.</small></span><span class="lk-go">Rate it →</span></button>';
+        }).join('');
+        out.innerHTML = html || '<div class="lk-none">No match found. <button type="button" class="linkbtn" id="lkMap">Find it on the map and rate it</button></div>';
+        var lb = document.getElementById('lkMap');
+        if (lb) lb.onclick = function () {
+          var sb = document.getElementById('placeSearch'); sb.value = q; sb.dispatchEvent(new Event('input'));
+          document.getElementById('rate').scrollIntoView({ behavior: 'smooth', block: 'start' }); sb.focus({ preventScroll: true });
+        };
+      }, 300);
+    });
+    out.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-osm]'); if (!b) return;
+      var r = osmList[+b.getAttribute('data-osm')]; if (!r) return;
+      document.getElementById('rate').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      chooseResult(r);
     });
   })();
 
