@@ -465,6 +465,8 @@ a.choice:hover{border-color:var(--stamp);transform:translateY(-2px)}
 .lookup-results{display:grid;gap:8px;margin-top:12px}
 .lk-row{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .lk-row:hover{border-color:var(--blue)}
+button.lk-row{width:100%;font:inherit;text-align:left;cursor:pointer}
+.lk-new{border-style:dashed}
 .lk-row>span:nth-child(2){flex:1;min-width:0}
 .lk-row small{display:block;color:var(--muted);font-size:13px}
 .lk-g{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--f-display);font-size:20px}
