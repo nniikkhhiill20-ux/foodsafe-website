@@ -53,7 +53,15 @@ const limiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 60, standardHeaders: 
 
 const router = express.Router();
 
-router.get('/api/audit/photo-check', (_req, res) => res.json({ enabled: !!client && keyStatus !== 'rejected', key: keyStatus }));
+// Status, with just enough to diagnose setup: which service/environment/commit
+// is running and whether a key-like variable NAME exists. Never any value.
+router.get('/api/audit/photo-check', (_req, res) => res.json({
+  enabled: !!client && keyStatus !== 'rejected', key: keyStatus,
+  keyNameSeen: Object.keys(process.env).some((k) => /ANTHROPIC|CLAUDE/i.test(k) && !/^CLAUDE_CODE|^CLAUDECODE/i.test(k)),
+  service: process.env.RAILWAY_SERVICE_NAME || null,
+  environment: process.env.RAILWAY_ENVIRONMENT_NAME || null,
+  commit: (process.env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 7) || null,
+}));
 
 router.post('/api/audit/photo-check', limiter, express.json({ limit: '1.5mb' }), async (req, res) => {
   const b = req.body || {};
