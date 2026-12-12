@@ -6,7 +6,7 @@ const PLAN_NAMES = { kitchen: 'Kitchen plan', audit: 'Verified audit visit', cha
 
 async function notifyLead(lead) {
   const key = process.env.RESEND_API_KEY, to = process.env.LEAD_NOTIFY_EMAIL;
-  if (!key || !to) return;
+  if (!key || !to) { console.warn('[notify] email off: ' + (!key ? 'RESEND_API_KEY' : 'LEAD_NOTIFY_EMAIL') + ' is not set on this service'); return; }
   const from = process.env.LEAD_FROM_EMAIL || 'FoodSafe Pro <onboarding@resend.dev>';
   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.contact);
   const text = [
@@ -34,7 +34,9 @@ async function notifyLead(lead) {
       }),
       signal: AbortSignal.timeout(10000),
     });
-    if (!r.ok) console.error('[notify] Resend error', r.status, (await r.text()).slice(0, 300));
+    const body = (await r.text()).slice(0, 300);
+    if (!r.ok) console.error('[notify] Resend error', r.status, body);
+    else console.log('[notify] pricing email accepted by Resend', body);
   } catch (e) { console.error('[notify] email failed:', e.message); }
 }
 
