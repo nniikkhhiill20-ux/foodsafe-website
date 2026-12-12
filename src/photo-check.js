@@ -12,7 +12,21 @@ const ipHash = (req) => crypto.createHash('sha256').update((req.ip || '') + '|fo
 
 // Haiku keeps each check to a fraction of a US cent. Override with PHOTO_CHECK_MODEL.
 const MODEL = process.env.PHOTO_CHECK_MODEL || 'claude-haiku-5-5';
-const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+// Find the key forgivingly: Railway variables sometimes get a stray space in
+// the name or value, or a slightly different name.
+const KEY_NAMES = ['ANTHROPIC_API_KEY', 'CLAUDE_API_KEY', 'ANTHROPIC_KEY'];
+function findKey() {
+  for (const want of KEY_NAMES) {
+    const name = Object.keys(process.env).find((k) => k.trim().toUpperCase() === want);
+    const val = name ? String(process.env[name]).trim().replace(/^["']|["']$/g, '').trim() : '';
+    if (val) return { name, val };
+  }
+  return null;
+}
+const found = findKey();
+const client = found ? new Anthropic({ apiKey: found.val }) : null;
+let keyStatus = found ? 'set' : 'missing'; // becomes 'rejected' if Anthropic refuses the key
+console.log('[photo-check] AI check ' + (found ? 'on (key from ' + JSON.stringify(found.name) + ', ' + found.val.length + ' chars, model ' + MODEL + ')' : 'off: no ANTHROPIC_API_KEY on this service'));
 
 const SCHEMA = {
   type: 'object',
@@ -39,7 +53,7 @@ const limiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 60, standardHeaders: 
 
 const router = express.Router();
 
-router.get('/api/audit/photo-check', (_req, res) => res.json({ enabled: !!client }));
+router.get('/api/audit/photo-check', (_req, res) => res.json({ enabled: !!client && keyStatus !== 'rejected', key: keyStatus }));
 
 router.post('/api/audit/photo-check', limiter, express.json({ limit: '1.5mb' }), async (req, res) => {
   const b = req.body || {};
@@ -91,7 +105,7 @@ router.post('/api/audit/photo-check', limiter, express.json({ limit: '1.5mb' }),
     await saveAi(ai);
     res.json({ photoId, ai });
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) { console.error('photo-check: bad ANTHROPIC_API_KEY'); return res.json({ photoId, ai: null }); }
+    if (err instanceof Anthropic.AuthenticationError) { keyStatus = 'rejected'; console.error('photo-check: Anthropic rejected the API key'); return res.json({ photoId, ai: null }); }
     const busy = err instanceof Anthropic.RateLimitError;
     console.error('photo-check failed:', err && err.message);
     res.json({ photoId, ai: { verdict: 'error', reason: busy ? 'AI check is busy. Remove the photo and try again in a minute.' : 'AI check failed. Remove the photo and try again.', text_found: [] } });
