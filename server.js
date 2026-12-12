@@ -565,6 +565,21 @@ app.delete('/api/admin/reviews/:id', adminAuth, async (req, res) => {
 
 require('./src/audits')(app, adminAuth);
 
+// Setup check for the admin: which service/environment/commit is running and
+// whether the AI key arrived. Shows variable NAMES and value lengths only.
+app.get('/api/admin/diag', adminAuth, (_req, res) => {
+  const keyish = Object.keys(process.env).filter((k) => /ANTHROPIC|CLAUDE|RESEND|LEAD_/i.test(k))
+    .map((k) => ({ name: JSON.stringify(k), valueLength: String(process.env[k] || '').length, trimmedLength: String(process.env[k] || '').trim().length }));
+  res.json({
+    service: process.env.RAILWAY_SERVICE_NAME || null,
+    environment: process.env.RAILWAY_ENVIRONMENT_NAME || null,
+    commit: (process.env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 7) || null,
+    deployment: process.env.RAILWAY_DEPLOYMENT_ID || null,
+    publicDomain: process.env.RAILWAY_PUBLIC_DOMAIN || null,
+    variables: keyish,
+  });
+});
+
 app.get('/api/admin/leads', adminAuth, async (_req, res) => {
   try {
     const { rows } = await query('SELECT id, name, outlet, city, contact, outlets, plan, created_at FROM leads ORDER BY created_at DESC LIMIT 200');
