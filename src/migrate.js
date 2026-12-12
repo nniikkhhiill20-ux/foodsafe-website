@@ -41,6 +41,14 @@ CREATE INDEX IF NOT EXISTS idx_rev_rest ON reviews (restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_rev_created ON reviews (created_at);
 CREATE INDEX IF NOT EXISTS idx_rev_client ON reviews (client_id);
 
+-- One report per visitor per review, so one person cannot hide a review alone.
+CREATE TABLE IF NOT EXISTS review_reports (
+  review_id   INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+  ip_hash     TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (review_id, ip_hash)
+);
+
 CREATE TABLE IF NOT EXISTS pledges (
   id          SERIAL PRIMARY KEY,
   token       TEXT UNIQUE NOT NULL,

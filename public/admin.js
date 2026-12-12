@@ -2,7 +2,7 @@
 (function () {
   var COLORS = { A: '#1E9E5A', B: '#E8912B', C: '#E0432F', D: '#A32118', none: '#8595A0' };
   function gc(g) { return COLORS[g] || COLORS.none; }
-  function esc(x) { return String(x == null ? '' : x).replace(/[&<>]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]; }); }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
   function nfmt(n) { return Number(n).toLocaleString('en-IN'); }
 
   var map = L.map('natmap').setView([22.5, 80], 5);
