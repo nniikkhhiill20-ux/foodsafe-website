@@ -1,0 +1,41 @@
+// Email you when a kitchen requests pricing, via Resend (free tier).
+// Needs RESEND_API_KEY and LEAD_NOTIFY_EMAIL. LEAD_FROM_EMAIL is optional:
+// without a verified domain, Resend's onboarding@resend.dev sender can only
+// mail the address you signed up to Resend with.
+const PLAN_NAMES = { kitchen: 'Kitchen plan', audit: 'Verified audit visit', chain: 'Chain / multi-outlet' };
+
+async function notifyLead(lead) {
+  const key = process.env.RESEND_API_KEY, to = process.env.LEAD_NOTIFY_EMAIL;
+  if (!key || !to) return;
+  const from = process.env.LEAD_FROM_EMAIL || 'FoodSafe Pro <onboarding@resend.dev>';
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.contact);
+  const text = [
+    'New pricing request on FoodSafe Pro',
+    '',
+    'Name: ' + lead.name,
+    'Restaurant / brand: ' + lead.outlet,
+    'City: ' + (lead.city || 'not given'),
+    'Outlets: ' + lead.outlets,
+    'Interested in: ' + (PLAN_NAMES[lead.plan] || lead.plan),
+    'Contact: ' + lead.contact,
+    '',
+    'All requests are also on your admin page.',
+  ].join('\n');
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from,
+        to: to.split(',').map((s) => s.trim()).filter(Boolean),
+        subject: 'Pricing request: ' + lead.outlet + (lead.city ? ' (' + lead.city + ')' : ''),
+        text,
+        ...(isEmail ? { reply_to: lead.contact } : {}),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) console.error('[notify] Resend error', r.status, (await r.text()).slice(0, 300));
+  } catch (e) { console.error('[notify] email failed:', e.message); }
+}
+
+module.exports = { notifyLead };

@@ -7,6 +7,7 @@ const helmet = require('helmet');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
+const { notifyLead } = require('./src/notify');
 
 const { pool, query } = require('./src/db');
 const { ensureSchema } = require('./src/migrate');
@@ -424,6 +425,7 @@ app.post('/api/leads', leadLimiter, async (req, res) => {
   try {
     await query('INSERT INTO leads (name, outlet, city, contact, outlets, plan, ip_hash) VALUES ($1,$2,$3,$4,$5,$6,$7)', [name, outlet, city, contact, outlets, plan, clientHash(req)]);
     res.json({ ok: true });
+    notifyLead({ name, outlet, city, contact, outlets, plan }); // don't hold up the visitor
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
