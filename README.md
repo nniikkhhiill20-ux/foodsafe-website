@@ -67,6 +67,9 @@ You need a local PostgreSQL 14+ running and its URL in `DATABASE_URL`.
 | `SEED_ON_START` | seed sample data on empty DB | `true` |
 | `ADMIN_USER` / `ADMIN_PASS` | protect `/admin` and `/api/admin/*` | `admin` / (unset ⇒ admin disabled) |
 | `ANTHROPIC_API_KEY` | AI photo check for self-audit evidence (Claude Haiku by default; set `PHOTO_CHECK_MODEL` to change) | unset ⇒ browser-only photo checks |
+| `RESEND_API_KEY` | email a notification for each pricing request (resend.com, free tier) | unset ⇒ no emails |
+| `LEAD_NOTIFY_EMAIL` | where pricing-request emails go (comma-separate several) | unset ⇒ no emails |
+| `LEAD_FROM_EMAIL` | sender, once you verify a domain on Resend | `FoodSafe Pro <onboarding@resend.dev>` |
 | `PORT` | listen port | `3000` (Railway sets this) |
 
 ## API
