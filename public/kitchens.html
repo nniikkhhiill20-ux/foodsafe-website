@@ -58,14 +58,30 @@
     <div class="sec-head">
       <div class="kicker">Try it now · free</div>
       <h2>Is your kitchen audit-ready?</h2>
-      <p>Answer every item and back it up with a photo: every critical "Yes" needs one, and a "Yes" without a photo scores lower. Photos that are dark, blurry, more than a week old or reused for another item don't count, and an AI check reads each photo (labels, dates, fridge readings) and rejects ones that don't show the item. When everything is in, turn it into a dated, fingerprinted report. It stays self-declared until a verifier visits.</p>
+      <p>Answer every item and back it up with a photo: every critical "Yes" needs one, and a "Yes" without a photo scores lower. Photos that are dark, blurry, more than a week old or reused for another item don't count, and an AI check reads each photo (labels, dates, fridge readings) and rejects ones that don't show the item. When everything is in, turn it into a dated, fingerprinted report. Photos are saved to FoodSafe Pro's records when you add them, and your answers and report when you generate it. It stays self-declared until a verifier visits.</p>
     </div>
     <div class="audit-grid">
       <div class="audit-main">
         <div class="audit-meta">
           <div><label for="aOutlet">Outlet name</label><input type="text" id="aOutlet" maxlength="120" placeholder="e.g. Sharma Ji Ka Dhaba, Bandra"></div>
           <div><label for="aLicence">FSSAI licence / registration no.</label><input type="text" id="aLicence" maxlength="14" inputmode="numeric" placeholder="14 digits"></div>
-          <div><label for="aBy">Audited by</label><input type="text" id="aBy" maxlength="60" placeholder="Your name"></div>
+          <div><label for="aBy">Filled in by</label><input type="text" id="aBy" maxlength="60" placeholder="Your name"></div>
+          <fieldset class="aprior">
+            <legend>Has this outlet ever had a hygiene audit or inspection?</legend>
+            <div class="aprior-opts">
+              <label><input type="radio" name="aPrior" value="no"> No, never audited</label>
+              <label><input type="radio" name="aPrior" value="yes"> Yes</label>
+              <label><input type="radio" name="aPrior" value="unsure"> Not sure</label>
+            </div>
+            <div class="aprior-more" id="aPriorMore" hidden>
+              <div><label for="aPType">Type of audit</label><select id="aPType"><option value="">Choose…</option><option value="fssai-inspection">FSSAI / food safety officer inspection</option><option value="fssai-hygiene-rating">FSSAI Hygiene Rating audit</option><option value="third-party">Third-party audit agency</option><option value="brand-internal">Brand or chain's own audit</option><option value="other">Other</option></select></div>
+              <div><label for="aPAgency">Auditor or agency</label><input type="text" id="aPAgency" maxlength="100" placeholder="e.g. name of agency or officer"></div>
+              <div><label for="aPDate">Date of last audit</label><input type="date" id="aPDate"></div>
+              <div><label for="aPResult">Result or rating (if any)</label><input type="text" id="aPResult" maxlength="60" placeholder="e.g. Hygiene Rating 4, Passed"></div>
+              <div><label for="aPCert">Certificate or report no. (optional)</label><input type="text" id="aPCert" maxlength="60"></div>
+            </div>
+            <p class="aprior-note" id="aPriorNote"></p>
+          </fieldset>
         </div>
         <div id="auditList"></div>
       </div>
@@ -150,7 +166,7 @@
 </div>
 
 <div class="report-view" id="reportView" hidden>
-  <div class="report-bar"><button class="btn btn-stamp" type="button" id="rPrint">Print or save as PDF</button><button class="btn btn-ghost" type="button" id="rCopy">Copy fingerprint</button><button class="btn btn-ghost" type="button" id="rClose">Close</button></div>
+  <div class="report-bar"><button class="btn btn-stamp" type="button" id="rPrint">Print or save as PDF</button><button class="btn btn-ghost" type="button" id="rCopy">Copy fingerprint</button><button class="btn btn-ghost" type="button" id="rClose">Close</button><span class="rsaved" id="rSaved"></span></div>
   <article class="report-doc" id="reportDoc"></article>
 </div>
 

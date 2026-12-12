@@ -1,11 +1,14 @@
-// AI photo check for the self-audit: Claude looks at an evidence photo, reads
-// any text in it (OCR: labels, dates, temperature logs, licence numbers) and
-// says whether it actually shows what the checklist item claims.
-// Needs ANTHROPIC_API_KEY. Without it the route answers 503 and the browser
-// falls back to its own brightness/blur checks.
+// Self-audit evidence photos: every photo that passes the browser's own
+// checks is saved to Postgres (audit_photos). If ANTHROPIC_API_KEY is set,
+// Claude also looks at it, reads any text in it (labels, dates, temperature
+// logs, licence numbers) and says whether it shows what the item claims;
+// that verdict is saved with the photo.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
+const crypto = require('crypto');
 const Anthropic = require('@anthropic-ai/sdk');
+const { query } = require('./db');
+const ipHash = (req) => crypto.createHash('sha256').update((req.ip || '') + '|foodsafe').digest('hex').slice(0, 32);
 
 // Haiku keeps each check to a fraction of a US cent. Override with PHOTO_CHECK_MODEL.
 const MODEL = process.env.PHOTO_CHECK_MODEL || 'claude-haiku-5-5';
@@ -39,11 +42,24 @@ const router = express.Router();
 router.get('/api/audit/photo-check', (_req, res) => res.json({ enabled: !!client }));
 
 router.post('/api/audit/photo-check', limiter, express.json({ limit: '1.5mb' }), async (req, res) => {
-  if (!client) return res.status(503).json({ error: 'AI photo check is not set up.' });
-  const item = String((req.body && req.body.item) || '').trim().slice(0, 300);
-  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String((req.body && req.body.image) || ''));
-  if (!item || !m) return res.status(400).json({ error: 'Send a checklist item and a JPEG, PNG or WebP image.' });
+  const b = req.body || {};
+  const item = String(b.item || '').trim().slice(0, 300);
+  const draftId = String(b.draftId || '');
+  const itemId = String(b.itemId || '');
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.image || ''));
+  if (!item || !m || !/^[A-Za-z0-9_-]{8,64}$/.test(draftId) || !/^[a-z]\d{1,2}$/.test(itemId)) return res.status(400).json({ error: 'Send a checklist item and a JPEG, PNG or WebP image.' });
   if (m[2].length > 1_400_000) return res.status(413).json({ error: 'Image too large.' });
+  const taken = Number(b.taken) > 0 ? new Date(Number(b.taken)) : null;
+
+  let photoId;
+  try {
+    const { rows } = await query('INSERT INTO audit_photos (draft_id, item_id, image, mime, taken_at, ip_hash) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+      [draftId, itemId, Buffer.from(m[2], 'base64'), 'image/' + m[1], taken && !isNaN(taken) ? taken : null, ipHash(req)]);
+    photoId = rows[0].id;
+  } catch (err) { console.error('photo save failed:', err.message); return res.status(500).json({ error: 'Could not save the photo — try again.' }); }
+
+  if (!client) return res.json({ photoId, ai: null });
+  const saveAi = (ai) => query('UPDATE audit_photos SET ai_verdict=$1, ai_reason=$2, ai_text=$3 WHERE id=$4', [ai.verdict, ai.reason, JSON.stringify(ai.text_found), photoId]).catch((e) => console.error('ai save failed:', e.message));
 
   try {
     const msg = await client.messages.create({
@@ -59,21 +75,26 @@ router.post('/api/audit/photo-check', limiter, express.json({ limit: '1.5mb' }),
         ],
       }],
     });
-    if (msg.stop_reason === 'refusal') return res.json({ verdict: 'unclear', reason: 'The photo could not be checked automatically.', text_found: [], kind: 'other' });
-    const txt = msg.content.find((b) => b.type === 'text');
-    const out = JSON.parse(txt ? txt.text : '{}');
-    if (!['pass', 'fail', 'unclear'].includes(out.verdict)) throw new Error('bad verdict');
-    res.json({
-      verdict: out.verdict,
-      reason: String(out.reason || '').slice(0, 200),
-      text_found: (Array.isArray(out.text_found) ? out.text_found : []).slice(0, 12).map((s) => String(s).slice(0, 80)),
-      kind: String(out.kind || 'other'),
-    });
+    let ai;
+    if (msg.stop_reason === 'refusal') ai = { verdict: 'unclear', reason: 'The photo could not be checked automatically.', text_found: [], kind: 'other' };
+    else {
+      const txt = msg.content.find((x) => x.type === 'text');
+      const out = JSON.parse(txt ? txt.text : '{}');
+      if (!['pass', 'fail', 'unclear'].includes(out.verdict)) throw new Error('bad verdict');
+      ai = {
+        verdict: out.verdict,
+        reason: String(out.reason || '').slice(0, 200),
+        text_found: (Array.isArray(out.text_found) ? out.text_found : []).slice(0, 12).map((x) => String(x).slice(0, 80)),
+        kind: String(out.kind || 'other'),
+      };
+    }
+    await saveAi(ai);
+    res.json({ photoId, ai });
   } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) return res.status(429).json({ error: 'AI check is busy — try again in a minute.' });
-    if (err instanceof Anthropic.AuthenticationError) { console.error('photo-check: bad ANTHROPIC_API_KEY'); return res.status(503).json({ error: 'AI photo check is not set up.' }); }
+    if (err instanceof Anthropic.AuthenticationError) { console.error('photo-check: bad ANTHROPIC_API_KEY'); return res.json({ photoId, ai: null }); }
+    const busy = err instanceof Anthropic.RateLimitError;
     console.error('photo-check failed:', err && err.message);
-    res.status(502).json({ error: 'AI check failed — try again.' });
+    res.json({ photoId, ai: { verdict: 'error', reason: busy ? 'AI check is busy. Remove the photo and try again in a minute.' : 'AI check failed. Remove the photo and try again.', text_found: [] } });
   }
 });
 

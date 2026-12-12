@@ -50,6 +50,8 @@
 
   var AKEY = 'foodsafe_audit_v1';
   var A = load(AKEY, { ans: {}, notes: {}, photos: {}, meta: {} });
+  function newDraftId() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64); }
+  if (!A.draftId) A.draftId = newDraftId();
   // A check still 'pending' from an earlier visit will never finish: ask for a re-upload.
   Object.keys(A.photos || {}).forEach(function (k) { var a = A.photos[k].ai; if (a && a.verdict === 'pending') A.photos[k].ai = { verdict: 'error', reason: 'AI check was interrupted. Remove the photo and add it again.' }; });
   A.ans = A.ans || {}; A.notes = A.notes || {}; A.photos = A.photos || {}; A.meta = A.meta || {};
@@ -93,10 +95,10 @@
       if (!/^image\//.test(f.type)) { say('That file is not an image.'); return; }
       checkPhoto(f).then(function (r) {
         var big = r.big; delete r.big;
-        if (r.ok && AI_ON) r.ai = { verdict: 'pending' };
+        if (r.ok) r.ai = { verdict: 'pending' };
         A.photos[id] = r; save(); ITEMS.forEach(function (x) { paintItem(x.id); }); score();
-        say(r.ok ? (r.ai ? 'Photo attached. Checking it with AI…' : 'Photo attached.') : 'Photo attached, but ' + r.issue.toLowerCase() + '. Consider retaking it.');
-        if (r.ai) aiCheck(id, r, big);
+        say(r.ok ? (AI_ON ? 'Photo attached. Checking it with AI…' : 'Photo attached. Saving…') : 'Photo attached, but ' + r.issue.toLowerCase() + '. Consider retaking it.');
+        if (r.ai) uploadPhoto(id, r, big);
       }).catch(function () { say('Could not read that photo.'); });
     });
     list.addEventListener('click', function (e) {
@@ -104,6 +106,23 @@
       delete A.photos[x.getAttribute('data-rmphoto')]; save(); ITEMS.forEach(function (y) { paintItem(y.id); }); score();
     });
 
+    // Previous audit: ask first, and only collect details when the answer is yes.
+    var PRI = ['aPType', 'aPAgency', 'aPDate', 'aPResult', 'aPCert'];
+    function paintPrior() {
+      var v = A.meta.aPrior || '';
+      Array.prototype.forEach.call(document.querySelectorAll('input[name="aPrior"]'), function (r) { r.checked = r.value === v; });
+      $('aPriorMore').hidden = v !== 'yes';
+      $('aPriorNote').textContent = v === 'no' || v === 'unsure' ? 'That’s fine. Most outlets haven’t been audited yet. This checklist is your self-assessment.' : v === 'yes' ? 'Past audit details are recorded as you give them. FoodSafe Pro does not check them.' : '';
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="aPrior"]'), function (r) {
+      r.addEventListener('change', function () { A.meta.aPrior = r.value; save(); paintPrior(); });
+    });
+    PRI.forEach(function (k) {
+      var el = $(k); el.value = A.meta[k] || '';
+      el.addEventListener('input', function () { A.meta[k] = el.value; save(); });
+      el.addEventListener('change', function () { A.meta[k] = el.value; save(); });
+    });
+    paintPrior();
     ['aOutlet', 'aLicence', 'aBy'].forEach(function (k) {
       var el = $(k); el.value = A.meta[k] || '';
       el.addEventListener('input', function () { A.meta[k] = el.value; save(); });
@@ -177,28 +196,32 @@
   fetch('/api/audit/photo-check').then(function (r) { return r.json(); }).then(function (j) {
     AI_ON = !!(j && j.enabled);
   }).catch(function () {});
-  function aiCheck(id, rec, big) {
+  // Every usable photo is saved on the server (and AI-checked there when on).
+  function uploadPhoto(id, rec, big) {
     var it = ITEMS.filter(function (x) { return x.id === id; })[0];
-    fetch('/api/audit/photo-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: it ? it.text : '', image: big }) })
+    fetch('/api/audit/photo-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftId: A.draftId, itemId: id, item: it ? it.text : '', image: big, taken: rec.taken }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
       .then(function (x) {
         if (A.photos[id] !== rec) return; // photo was replaced or removed meanwhile
-        if (x.ok) rec.ai = { verdict: x.j.verdict, reason: x.j.reason || '', text: x.j.text_found || [] };
-        else if (x.status === 503) rec.ai = { verdict: 'off' };
-        else rec.ai = { verdict: 'error', reason: (x.j && x.j.error) || 'AI check failed. Remove the photo and try again.' };
+        if (x.ok) {
+          rec.photoId = x.j.photoId;
+          var ai = x.j.ai;
+          rec.ai = ai ? { verdict: ai.verdict, reason: ai.reason || '', text: ai.text_found || [] } : { verdict: 'off' };
+        } else rec.ai = { verdict: 'error', reason: (x.j && x.j.error) || 'Could not save the photo. Remove it and try again.' };
         save(); ITEMS.forEach(function (y) { paintItem(y.id); }); score();
-        if (x.ok) say(x.j.verdict === 'pass' ? 'AI check passed.' : 'AI check: ' + (x.j.reason || 'photo not accepted.'));
+        if (x.ok && x.j.ai) say(x.j.ai.verdict === 'pass' ? 'AI check passed.' : 'AI check: ' + (x.j.ai.reason || 'photo not accepted.'));
+        else if (x.ok) say('Photo saved.');
       })
       .catch(function () {
         if (A.photos[id] !== rec) return;
-        rec.ai = { verdict: 'error', reason: 'AI check failed. Remove the photo and try again.' };
+        rec.ai = { verdict: 'error', reason: 'Could not save the photo. Remove it and try again.' };
         save(); paintItem(id); score();
       });
   }
   function aiBlock(p) { return !!(p && p.ai && p.ai.verdict !== 'pass' && p.ai.verdict !== 'off'); }
   function aiLabel(p) {
     var a = p && p.ai; if (!a || a.verdict === 'off') return '';
-    return a.verdict === 'pending' ? 'AI checking…' : a.verdict === 'pass' ? 'AI: matches item' : a.verdict === 'unclear' ? 'AI: can’t confirm' : a.verdict === 'fail' ? 'AI: doesn’t match' : 'AI check failed';
+    return a.verdict === 'pending' ? (AI_ON ? 'AI checking…' : 'Saving…') : a.verdict === 'pass' ? 'AI: matches item' : a.verdict === 'unclear' ? 'AI: can’t confirm' : a.verdict === 'fail' ? 'AI: doesn’t match' : 'Check failed';
   }
   // A photo counts as evidence only if it passed the quality checks, isn't
   // reused, and (when the AI check is on) the AI confirmed it shows the item.
@@ -208,7 +231,7 @@
     var p = A.photos[id]; if (!p) return 'Critical "Yes" needs a photo';
     if (isDuplicate(id)) return 'Same photo used for another item';
     if (!p.ok) return 'Photo not usable: ' + p.issue.toLowerCase();
-    if (p.ai && p.ai.verdict === 'pending') return 'AI is still checking the photo';
+    if (p.ai && p.ai.verdict === 'pending') return 'Photo is still being saved and checked';
     return 'AI check: ' + (p.ai && p.ai.reason ? p.ai.reason : 'photo not accepted');
   }
   // Scoring: a "Yes" only earns full marks with photo evidence. A critical
@@ -273,16 +296,18 @@
       return;
     }
     var now = new Date();
-    var meta = { outlet: (A.meta.aOutlet || '').trim() || 'Unnamed outlet', licence: (A.meta.aLicence || '').replace(/\s/g, ''), by: (A.meta.aBy || '').trim() };
+    var meta = { outlet: (A.meta.aOutlet || '').trim() || 'Unnamed outlet', licence: (A.meta.aLicence || '').replace(/\s/g, ''), by: (A.meta.aBy || '').trim(),
+      prior: A.meta.aPrior === 'yes' ? { audited: 'yes', type: A.meta.aPType || '', agency: (A.meta.aPAgency || '').trim(), date: A.meta.aPDate || '', result: (A.meta.aPResult || '').trim(), cert: (A.meta.aPCert || '').trim() } : { audited: A.meta.aPrior || 'not answered' } };
     var reportId = 'FSP-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
     var payload = JSON.stringify({ id: reportId, at: now.toISOString(), meta: meta, ans: A.ans, notes: A.notes, photos: Object.keys(A.photos).sort().map(function (k) { return [k, A.photos[k].src.length, A.photos[k].t]; }), score: r.pct, risk: r.risk });
     var fp = await sha256(payload);
     lastPrint = fp;
+    saveReport(reportId, meta, r, fp);
     var label = { yes: 'Yes', no: 'No', na: 'N/A' };
     $('reportDoc').innerHTML =
       '<div class="rd-wm" aria-hidden="true">SELF-DECLARED · NOT VERIFIED</div>' +
       '<header class="rd-head"><div><div class="rd-brand">FoodSafe Pro</div><h2>Self-declared hygiene readiness report</h2><div class="rd-notcert">Not a certificate. Answers are the owner\'s own and have not been checked by a verifier.</div></div><div class="rd-id"><b>' + esc(reportId) + '</b><span>' + esc(now.toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short' })) + '</span></div></header>' +
-      '<div class="rd-sum"><div><small>Outlet</small><b>' + esc(meta.outlet) + '</b></div><div><small>FSSAI licence / reg.</small><b>' + esc(meta.licence || 'Not given') + '</b></div><div><small>Audited by</small><b>' + esc(meta.by || 'Not given') + '</b></div>' +
+      '<div class="rd-sum"><div><small>Outlet</small><b>' + esc(meta.outlet) + '</b></div><div><small>FSSAI licence / reg.</small><b>' + esc(meta.licence || 'Not given') + '</b></div><div><small>Filled in by</small><b>' + esc(meta.by || 'Not given') + '</b></div><div><small>Previous audit (as declared)</small><b>' + esc(priorText(meta.prior)) + '</b></div>' +
         '<div><small>Readiness</small><b class="big">' + r.pct + '%</b></div><div><small>Risk</small><b class="rk ' + r.risk + '">' + esc(r.risk.charAt(0).toUpperCase() + r.risk.slice(1)) + '</b></div><div><small>Answered · with photo evidence</small><b>' + r.done + '/' + r.total + ' · ' + ITEMS.filter(function (it) { return hasEvidence(it.id); }).length + '</b></div></div>' +
       (r.crit.length ? '<div class="rd-crit"><b>Critical gaps to fix first</b><ul>' + r.crit.map(function (it) { return '<li>' + esc(it.text) + '</li>'; }).join('') + '</ul></div>' : '') +
       SECTIONS.map(function (s) {
@@ -298,14 +323,30 @@
     $('reportView').hidden = false; document.body.classList.add('noscroll');
     $('reportView').scrollTop = 0;
   }
+  var PTYPE = { 'fssai-inspection': 'FSSAI inspection', 'fssai-hygiene-rating': 'FSSAI Hygiene Rating audit', 'third-party': 'Third-party audit', 'brand-internal': 'Brand / chain audit', other: 'Other audit' };
+  function priorText(p) {
+    if (!p || p.audited !== 'yes') return p && p.audited === 'no' ? 'None' : p && p.audited === 'unsure' ? 'Not sure' : 'Not answered';
+    return [PTYPE[p.type] || 'Audit', p.agency, p.date ? new Date(p.date + 'T00:00:00').toLocaleDateString('en-IN', { dateStyle: 'medium' }) : '', p.result].filter(Boolean).join(' · ');
+  }
+  // Store the finished report on the server, linked to its saved photos.
+  function saveReport(reportId, meta, r, fp) {
+    var ev = {};
+    Object.keys(A.photos).forEach(function (k) { var p = A.photos[k]; ev[k] = { photoId: p.photoId || null, quality: p.issue || '', duplicate: isDuplicate(k), counted: hasEvidence(k) }; });
+    var cid = ''; try { cid = localStorage.getItem('foodsafe_client_id') || ''; } catch (e) {}
+    var st = $('rSaved'); if (st) st.textContent = 'Saving report…';
+    fetch('/api/audits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportId: reportId, draftId: A.draftId, meta: meta, ans: A.ans, notes: A.notes, evidence: ev, score: r.pct, risk: r.risk, fingerprint: lastPrint || fp, clientId: cid }) })
+      .then(function (x) { if (!x.ok) throw new Error(); if (st) st.textContent = 'Saved to FoodSafe Pro records · ' + reportId; })
+      .catch(function () { if (st) st.textContent = 'Not saved: check your connection and generate the report again.'; });
+  }
   if ($('aReport')) {
     $('aReport').onclick = buildReport;
     $('aReset').onclick = function () {
       var b = $('aReset');
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again to clear all answers'; setTimeout(function () { b.dataset.armed = ''; b.textContent = 'Start over'; }, 3500); return; }
       b.dataset.armed = ''; b.textContent = 'Start over';
-      A = { ans: {}, notes: {}, photos: {}, meta: {} }; save();
-      ['aOutlet', 'aLicence', 'aBy'].forEach(function (k) { $(k).value = ''; });
+      A = { ans: {}, notes: {}, photos: {}, meta: {}, draftId: newDraftId() }; save();
+      ['aOutlet', 'aLicence', 'aBy', 'aPType', 'aPAgency', 'aPDate', 'aPResult', 'aPCert'].forEach(function (k) { $(k).value = ''; });
+      Array.prototype.forEach.call(document.querySelectorAll('input[name="aPrior"]'), function (r) { r.checked = false; }); $('aPriorMore').hidden = true; $('aPriorNote').textContent = '';
       Array.prototype.forEach.call(list.querySelectorAll('.anote'), function (n) { n.value = ''; });
       ITEMS.forEach(function (it) { paintItem(it.id); }); score(); say('Cleared.');
     };

@@ -60,6 +60,45 @@ CREATE TABLE IF NOT EXISTS leads (
   ip_hash     TEXT NOT NULL DEFAULT '',
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Self-audit evidence photos. Saved when uploaded, grouped by the browser's
+-- draft id; linked to an audit when the owner generates the report.
+CREATE TABLE IF NOT EXISTS audit_photos (
+  id          SERIAL PRIMARY KEY,
+  draft_id    TEXT NOT NULL,
+  item_id     TEXT NOT NULL,
+  image       BYTEA NOT NULL,
+  mime        TEXT NOT NULL DEFAULT 'image/jpeg',
+  taken_at    TIMESTAMPTZ,
+  ai_verdict  TEXT,
+  ai_reason   TEXT NOT NULL DEFAULT '',
+  ai_text     JSONB NOT NULL DEFAULT '[]',
+  ip_hash     TEXT NOT NULL DEFAULT '',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_aphoto_draft ON audit_photos (draft_id);
+
+-- Self-audit reports (self-declared until a verifier visits).
+CREATE TABLE IF NOT EXISTS audits (
+  id          SERIAL PRIMARY KEY,
+  report_id   TEXT UNIQUE NOT NULL,
+  draft_id    TEXT NOT NULL,
+  outlet      TEXT NOT NULL,
+  licence     TEXT NOT NULL DEFAULT '',
+  audited_by  TEXT NOT NULL DEFAULT '',
+  answers     JSONB NOT NULL DEFAULT '{}',
+  notes       JSONB NOT NULL DEFAULT '{}',
+  evidence    JSONB NOT NULL DEFAULT '{}',
+  score       INT NOT NULL,
+  risk        TEXT NOT NULL,
+  fingerprint TEXT NOT NULL DEFAULT '',
+  status      TEXT NOT NULL DEFAULT 'self-declared',
+  client_id   TEXT NOT NULL DEFAULT '',
+  ip_hash     TEXT NOT NULL DEFAULT '',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE audits ADD COLUMN IF NOT EXISTS prior_audit JSONB NOT NULL DEFAULT '{}';
+CREATE INDEX IF NOT EXISTS idx_audits_created ON audits (created_at);
 `;
 
 async function ensureSchema() {

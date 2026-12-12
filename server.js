@@ -508,6 +508,8 @@ app.delete('/api/admin/reviews/:id', adminAuth, async (req, res) => {
   catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
+require('./src/audits')(app, adminAuth);
+
 app.get('/api/admin/leads', adminAuth, async (_req, res) => {
   try {
     const { rows } = await query('SELECT id, name, outlet, city, contact, outlets, plan, created_at FROM leads ORDER BY created_at DESC LIMIT 200');
