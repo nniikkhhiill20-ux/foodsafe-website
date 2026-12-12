@@ -18,13 +18,13 @@
 | Password-protected **all-India admin map** + city leaderboard + early-access requests | `/admin` |
 | **Hygiene Rating readiness self-audit**: 23 items, photo evidence with quality checks, risk score, fingerprinted printable report | `/` (`#audit`) |
 | **QR trust badge** builder + public kitchen page | `/` (`#badge`), `/r/:id` |
-| Pricing + **early-access form** for kitchens | `/` (`#pricing`) |
+| Pricing (on request) + **pricing request form** for kitchens | `/` (`#pricing`) |
 
 ## Stack
 
 - **Node + Express** API and static server
 - **PostgreSQL** — geo "within N km" via the haversine formula over `lat`/`lng` (no PostGIS extension needed, so it deploys clean on Railway)
-- **Leaflet** maps on an **OpenFreeMap** vector basemap (MapLibre GL, vendored in `public/vendor/`), with CARTO raster as a no-WebGL fallback. OSM's own tile servers are not used: their usage policy blocks embedding them in apps.
+- **Leaflet** maps on an **OpenFreeMap** vector basemap (MapLibre GL, vendored in `public/vendor/`). Browsers without WebGL get the pins on a plain background. OSM's own tile servers are not used: their usage policy blocks embedding them in apps.
 - Restaurant data near the diner: **OpenStreetMap** via Overpass, merged with the register
 - Auto-migrates the schema and seeds sample data on first boot
 
@@ -38,6 +38,7 @@
 4. Open the web service → **Variables** and set:
    - `ADMIN_USER` — admin login (e.g. `admin`)
    - `ADMIN_PASS` — a strong password (protects `/admin`)
+   - `ANTHROPIC_API_KEY` — optional; turns on the AI photo check in the self-audit (Claude reads each evidence photo)
    - `SEED_ON_START` — `true` for the first deploy (seeds sample restaurants), then you can set it to `false`
 5. Deploy. Railway runs `npm install` then `npm start`; the app creates its tables and seeds data on boot.
 6. Under **Settings → Networking**, generate a public domain. Visit it — the movement is live.
@@ -65,6 +66,7 @@ You need a local PostgreSQL 14+ running and its URL in `DATABASE_URL`.
 | `DATABASE_SSL` | force SSL for external Postgres | `false` |
 | `SEED_ON_START` | seed sample data on empty DB | `true` |
 | `ADMIN_USER` / `ADMIN_PASS` | protect `/admin` and `/api/admin/*` | `admin` / (unset ⇒ admin disabled) |
+| `ANTHROPIC_API_KEY` | AI photo check for self-audit evidence (Claude Haiku by default; set `PHOTO_CHECK_MODEL` to change) | unset ⇒ browser-only photo checks |
 | `PORT` | listen port | `3000` (Railway sets this) |
 
 ## API
