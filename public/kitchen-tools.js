@@ -426,7 +426,7 @@
       '<circle cx="400" cy="912" r="62" fill="' + col + '" stroke="rgba(255,255,255,.55)" stroke-width="5"/>' +
       '<text x="400" y="938" text-anchor="middle" fill="#fff" font-size="70" font-family="Anton, Impact, sans-serif">' + esc(g) + '</text>' +
       '<text x="400" y="1022" text-anchor="middle" fill="#EAF1F3" font-size="28" font-weight="700">Scan to see our hygiene grade, or rate us</text>' +
-      '<text x="400" y="1062" text-anchor="middle" fill="#9DB6C0" font-size="20">' + esc(SITE_HOST + '/r/' + o.id) + '</text>' +
+      '<text x="400" y="1062" text-anchor="middle" fill="#9DB6C0" font-size="20">' + esc(SITE_HOST + '/r/' + o.id) + '  ·  Instagram @foodsafe.in</text>' +
       '</svg>';
   }
   // Square post for Instagram / WhatsApp status.
@@ -448,6 +448,7 @@
       '<rect x="0" y="900" width="1080" height="180" fill="#D63F1E"/>' +
       '<text x="100" y="985" fill="#fff" font-size="54" font-family="Anton, Impact, sans-serif" textLength="880" lengthAdjust="spacingAndGlyphs">CHECK OUR RECORD ON FOODSAFE PRO</text>' +
       '<text x="100" y="1036" fill="#fff" font-size="28">' + esc(SITE_HOST + '/r/' + o.id) + '</text>' +
+      '<text x="980" y="1036" text-anchor="end" fill="#fff" font-size="28" font-weight="700">@foodsafe.in</text>' +
       '</svg>';
   }
   function savePNG(svg, w, h, label) {
@@ -495,7 +496,7 @@
     if ($('bInsta')) $('bInsta').onclick = function () { if (badgeTarget) savePNG(instaSVG(badgeTarget), 1080, 1080, 'instagram'); };
     if ($('bWa')) $('bWa').onclick = function () {
       if (!badgeTarget) return;
-      window.open('https://wa.me/?text=' + encodeURIComponent('See how clean our kitchen is, or rate us, on FoodSafe Pro: ' + badgeURL(badgeTarget.id)), '_blank', 'noopener');
+      window.open('https://wa.me/?text=' + encodeURIComponent('See how clean our kitchen is, or rate us, on FoodSafe Pro: ' + badgeURL(badgeTarget.id) + ' (Instagram: @foodsafe.in)'), '_blank', 'noopener');
     };
   }
 

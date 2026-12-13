@@ -6,6 +6,7 @@
   // Links people share always point at the public domain (local testing keeps its own address).
   var SITE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://www.food-safe.in';
   var SITE_HOST = SITE.replace(/^https?:\/\//, '');
+  var IG = '@foodsafe.in';
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
   function clientId() {
     var c; try { c = localStorage.getItem('foodsafe_client_id'); } catch (e) {}
@@ -57,6 +58,7 @@
     c.fillStyle = '#D63F1E'; c.fillRect(0, H - 230, W, 230);
     c.fillStyle = '#FFFFFF'; c.font = '64px ' + disp; c.fillText('RATE THE PLACES YOU EAT', 96, H - 128);
     c.font = '500 34px ' + sans; c.fillText(SITE_HOST + '/r/' + r.id, 96, H - 70);
+    c.textAlign = 'right'; c.fillText(IG, W - 96, H - 70); c.textAlign = 'left';
     return cv;
   }
   function fileName(r) { return 'FoodSafePro-' + String(r.name).replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40) + '.png'; }
@@ -71,7 +73,7 @@
       try { await navigator.share({ files: [file], text: text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
     }
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    toast('Image saved. Open Instagram on your phone, add it to your story and tag the restaurant.');
+    toast('Image saved. Open Instagram on your phone, add it to your story, and tag the restaurant and @foodsafe.in.');
   }
 
   // Story image (1080x1920) asking a restaurant to get verified, for the diner to post and tag it.
@@ -88,17 +90,18 @@
     c.fillStyle = '#EAF1F3'; c.font = '72px ' + disp; c.fillText('TO GET A VERIFIED', 100, y + 30); c.fillText('HYGIENE AUDIT', 100, y + 116);
     c.fillStyle = '#9DB6C0'; c.font = '500 40px ' + sans; c.fillText('Show us your kitchen is clean.', 100, y + 210);
     c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(100, H - 520, W - 200, 150);
-    c.fillStyle = '#9DB6C0'; c.font = '500 34px ' + sans; c.fillText('Tag the restaurant here', 140, H - 430);
+    c.fillStyle = '#9DB6C0'; c.font = '500 34px ' + sans; c.fillText('Tag the restaurant here, and ' + IG, 140, H - 430);
     c.fillStyle = '#D63F1E'; c.fillRect(0, H - 300, W, 300);
     c.fillStyle = '#FFFFFF'; c.font = '70px ' + disp; c.fillText('ADD YOUR VOTE', 100, H - 175);
     c.font = '500 40px ' + sans; c.fillText(SITE_HOST + '/r/' + k.id, 100, H - 105);
+    c.textAlign = 'right'; c.fillText(IG, W - 100, H - 105); c.textAlign = 'left';
     return cv;
   }
 
   // Shown after a diner posts a review. r = {id, name, city, stars, flags}
   function sharePanel(r) {
     var text = 'I just rated ' + r.name + (r.city ? ', ' + r.city : '') + ' ' + r.stars + '/5 for hygiene on FoodSafe Pro. ' +
-      'Rate the places you eat and help build India\'s food-safety record: ' + pageURL(r.id);
+      'Rate the places you eat and help build India\'s food-safety record: ' + pageURL(r.id) + ' (Instagram: ' + IG + ')';
     var el = document.createElement('div');
     el.className = 'sharebox';
     el.innerHTML = '<b>Thanks for rating! Now get your friends to rate too.</b>' +
@@ -106,7 +109,7 @@
         '<a class="btn btn-wa" href="' + esc(waLink(text)) + '" target="_blank" rel="noopener">Share on WhatsApp</a>' +
         '<button type="button" class="btn btn-ig" data-act="img">Share to Instagram story</button>' +
         '<button type="button" class="btn btn-ghost" data-act="copy">Copy link</button>' +
-      '</div><small>On your phone, pick Instagram (or WhatsApp status) from the share menu. On a computer, the image downloads so you can post it from your phone.</small>';
+      '</div><small>On your phone, pick Instagram (or WhatsApp status) from the share menu. On a computer, the image downloads so you can post it from your phone. Tag @foodsafe.in so we can reshare it.</small>';
     el.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
       if (b.getAttribute('data-act') === 'copy') return copy(pageURL(r.id));
@@ -136,7 +139,7 @@
     el.addEventListener('click', async function (e) {
       if (e.target.closest('[data-tag]')) {
         return shareImage(nominationCard(k, n), 'FoodSafePro-verify-' + String(k.name).replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40) + '.png',
-          n + ' diners want ' + k.name + ' to get a verified hygiene audit. Add your vote: ' + pageURL(k.id));
+          n + ' diners want ' + k.name + ' to get a verified hygiene audit. Add your vote: ' + pageURL(k.id) + ' ' + IG);
       }
       if (!e.target.closest('[data-nom]')) return;
       var b = e.target.closest('[data-nom]'); b.disabled = true; b.textContent = 'Sending…';
