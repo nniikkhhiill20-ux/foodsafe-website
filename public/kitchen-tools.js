@@ -456,7 +456,7 @@
   var leadModal = $('leadModal');
   if (leadModal) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-plan]'), function (b) {
-      b.addEventListener('click', function () { $('lPlan').value = b.getAttribute('data-plan'); $('leadErr').textContent = ''; leadModal.classList.add('on'); setTimeout(function () { $('lName').focus(); }, 50); });
+      b.addEventListener('click', function () { $('lPlan').value = b.getAttribute('data-plan'); $('leadTitle').textContent = b.getAttribute('data-title') || 'Request pricing'; $('leadErr').textContent = ''; leadModal.classList.add('on'); setTimeout(function () { $('lName').focus(); }, 50); });
     });
     $('leadCancel').onclick = function () { leadModal.classList.remove('on'); };
     leadModal.addEventListener('click', function (e) { if (e.target === leadModal) leadModal.classList.remove('on'); });
