@@ -89,6 +89,39 @@
     }
   }
 
+  // Google places: show the place's first Google photo above the card, with the
+  // photographer credit Google requires. Asking for the photo list is free
+  // (IDs-only fields); loading the image is billed as a Place Photo, so it is
+  // small, loaded only when a card opens, and remembered for this visit.
+  var photoCache = {};
+  async function loadPlacePhoto(o) {
+    if (!o.osmId || !/^g\//.test(o.osmId) || !map.places) return;
+    var pid = o.osmId.slice(2), ph = photoCache[pid];
+    try {
+      if (ph === undefined) {
+        var P = await map.places();
+        var pl = new P.Place({ id: pid });
+        await pl.fetchFields({ fields: ['photos'] });
+        var first = (pl.photos || [])[0];
+        ph = photoCache[pid] = first ? {
+          src: first.getURI({ maxWidth: 640, maxHeight: 360 }),
+          by: (first.authorAttributions || []).map(function (a) { return { name: a.displayName, uri: a.uri }; }),
+        } : null;
+      }
+      if (!ph || window.FS_selected !== o) return; // no photo, or the diner already opened another card
+      var top = revCard.querySelector('.rev-top'); if (!top || revCard.querySelector('.rev-photo')) return;
+      var fig = document.createElement('figure'); fig.className = 'rev-photo';
+      var img = document.createElement('img'); img.alt = 'Photo of ' + o.name; img.loading = 'lazy'; img.src = ph.src;
+      img.onerror = function () { fig.remove(); };
+      var cap = document.createElement('figcaption');
+      cap.innerHTML = 'Photo' + (ph.by.length ? ': ' + ph.by.map(function (a) {
+        return a.uri ? '<a href="' + esc(a.uri) + '" target="_blank" rel="noopener noreferrer">' + esc(a.name) + '</a>' : esc(a.name);
+      }).join(', ') : '') + ' · Google Maps';
+      fig.appendChild(img); fig.appendChild(cap);
+      top.parentNode.insertBefore(fig, top);
+    } catch (e) { photoCache[pid] = null; }
+  }
+
   function renderRev(o) {
     pickStars = 0; pickFlags = {};
     var hasR = o.reviewCount > 0;
@@ -141,6 +174,7 @@
     document.getElementById('submitRev').onclick = function () { submitReview(o); };
     window.FS_selected = o; // shared with the trust-badge builder
     document.dispatchEvent(new CustomEvent('fs:selected', { detail: o }));
+    loadPlacePhoto(o);
     if (window.FSShare) {
       var rlEl = document.getElementById('reportLink');
       rlEl.parentNode.insertBefore(FSShare.nominateBox({ id: o.id, name: o.name, city: o.city, nominations: o.nominations || 0,
