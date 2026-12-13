@@ -577,3 +577,8 @@ button.lk-row{width:100%;font:inherit;text-align:left;cursor:pointer}
 .gbeacon{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;z-index:4}
 .gbeacon-label{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--navy);color:#fff;font-family:var(--f-body);font-weight:600;font-size:12px;padding:4px 9px;border-radius:8px;box-shadow:var(--shadow)}
 .nomdirect{font-size:13px!important;margin:10px 0 0!important}
+/* Google photo of the place, above the grade header */
+.rev-photo{margin:0;position:relative;background:var(--navy)}
+.rev-photo img{display:block;width:100%;height:180px;object-fit:cover}
+.rev-photo figcaption{position:absolute;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:3px 8px;border-top-left-radius:6px;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rev-photo figcaption a{color:#fff;text-decoration:underline}
