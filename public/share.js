@@ -40,7 +40,7 @@
     c.fillStyle = '#0F212C'; c.fillRect(0, 0, W, H);
     c.strokeStyle = '#E8A200'; c.lineWidth = 6; c.strokeRect(36, 36, W - 72, H - 72);
     c.fillStyle = '#E8A200'; c.font = '600 34px ' + sans; c.fillText('FOODSAFE PRO', 96, 150);
-    c.fillStyle = '#9DB6C0'; c.font = '500 30px ' + sans; c.fillText("India's community food-safety record", 96, 196);
+    c.fillStyle = '#9DB6C0'; c.font = '500 30px ' + sans; c.fillText('Diners pushing for cleaner kitchens', 96, 196);
     c.fillStyle = '#EAF1F3'; c.font = '120px ' + disp; c.fillText('I RATED', 96, 400);
     c.font = '84px ' + disp; c.fillStyle = '#FFFFFF';
     var nl = wrap(c, String(r.name).toUpperCase(), W - 192).slice(0, 3), y = 510;
@@ -123,7 +123,7 @@
   // Shown after a diner posts a review. r = {id, name, city, stars, flags}
   function sharePanel(r) {
     var text = 'I just rated ' + r.name + (r.city ? ', ' + r.city : '') + ' ' + r.stars + '/5 for hygiene on FoodSafe Pro. ' +
-      'Rate the places you eat and help build India\'s food-safety record: ' + pageURL(r.id) + ' (Instagram: ' + IG + ')';
+      'When enough of us rate, kitchens have to raise their standards. Rate the places you eat: ' + pageURL(r.id) + ' (Instagram: ' + IG + ')';
     var el = document.createElement('div');
     el.className = 'sharebox';
     el.innerHTML = '<b>Thanks for rating! Now get your friends to rate too.</b>' +
@@ -147,7 +147,7 @@
       var act = b.getAttribute('data-act');
       if (act === 'copy') return copy(pageURL(r.id));
       if (act === 'badge') return shareImage(checkerCard(r), 'FoodSafePro-I-check-before-I-eat.png',
-        'I check before I eat. I rate the hygiene of the places I eat at on FoodSafe Pro. Rate yours: ' + SITE + '/diners ' + IG + ' #GradeBeforeYouEat');
+        'I check before I eat. I rate the hygiene of the places I eat at on FoodSafe Pro, so kitchens feel the pressure to keep standards high. Rate yours: ' + SITE + '/diners ' + IG + ' #GradeBeforeYouEat');
       await shareImage(ratingCard(r), fileName(r), text);
     });
     return el;
@@ -159,7 +159,7 @@
     try { mine = !!JSON.parse(localStorage.getItem('foodsafe_nominated') || '{}')[k.id]; } catch (e) {}
     el.className = 'nombox';
     function friendsMsg() {
-      return 'Want ' + k.name + ' to prove its kitchen is clean? I\'ve asked it to get a verified hygiene audit on FoodSafe Pro. Add your vote: ' + pageURL(k.id);
+      return 'Want ' + k.name + ' to prove its kitchen is clean? I\'ve asked it to get a verified hygiene audit on FoodSafe Pro. The more of us ask, the harder it is to ignore. Add your vote: ' + pageURL(k.id);
     }
     function directMsg() {
       return 'Hi! I eat at ' + k.name + ' and I\'d love to see your kitchen get a verified hygiene audit on FoodSafe Pro. ' + n + ' diner' + (n === 1 ? ' has' : 's have') + ' asked so far: ' + pageURL(k.id);
