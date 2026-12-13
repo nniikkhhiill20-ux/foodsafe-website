@@ -570,3 +570,10 @@ button.lk-row{width:100%;font:inherit;text-align:left;cursor:pointer}
 .foot-cta{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .foot-ig{display:inline-flex;align-items:center;gap:8px;color:inherit;font-weight:600;text-decoration:none}
 .foot-ig:hover{text-decoration:underline}
+/* Google Maps engine: pins and search beacon drawn as HTML overlays */
+.gdot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;padding:0;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35);box-sizing:border-box}
+.gdot:hover,.gdot:focus-visible{outline:2px solid var(--navy);outline-offset:1px;z-index:2}
+.gdot.sel{z-index:3;box-shadow:0 0 0 3px rgba(255,255,255,.7),0 2px 6px rgba(0,0,0,.4)}
+.gbeacon{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;z-index:4}
+.gbeacon-label{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--navy);color:#fff;font-family:var(--f-body);font-weight:600;font-size:12px;padding:4px 9px;border-radius:8px;box-shadow:var(--shadow)}
+.nomdirect{font-size:13px!important;margin:10px 0 0!important}

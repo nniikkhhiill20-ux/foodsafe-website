@@ -126,12 +126,16 @@
     function friendsMsg() {
       return 'Want ' + k.name + ' to prove its kitchen is clean? I\'ve asked it to get a verified hygiene audit on FoodSafe Pro. Add your vote: ' + pageURL(k.id);
     }
+    function directMsg() {
+      return 'Hi! I eat at ' + k.name + ' and I\'d love to see your kitchen get a verified hygiene audit on FoodSafe Pro. ' + n + ' diner' + (n === 1 ? ' has' : 's have') + ' asked so far: ' + pageURL(k.id);
+    }
     function paint() {
       el.innerHTML = '<div class="nomcount"><b>' + n + '</b><span>' + (n === 1 ? 'diner wants' : 'diners want') + ' this kitchen verified</span></div>' +
         (mine
           ? '<p>Your request is counted and shown here. The FoodSafe Pro team contacts the kitchens with the most requests. Want to push it? Tag the restaurant on Instagram, or get friends who eat here to add their vote.</p>' +
             '<div class="sharebtns"><button type="button" class="btn btn-ig" data-tag="1">Tag them on Instagram</button>' +
-            '<a class="btn btn-wa" href="' + esc(waLink(friendsMsg())) + '" target="_blank" rel="noopener">Get friends to vote</a></div>'
+            '<a class="btn btn-wa" href="' + esc(waLink(friendsMsg())) + '" target="_blank" rel="noopener">Get friends to vote</a></div>' +
+            (k.waPhone ? '<p class="nomdirect">Or tell them yourself: <a href="' + esc('https://wa.me/' + k.waPhone + '?text=' + encodeURIComponent(directMsg())) + '" target="_blank" rel="noopener">message ' + esc(k.name) + ' on WhatsApp</a>. You send it from your own phone.</p>' : '')
           : '<p>Want proof this kitchen is clean? Ask it to get a FoodSafe Pro verified audit. Requests are counted publicly here, and the FoodSafe Pro team contacts the kitchens with the most requests.</p>' +
             '<button type="button" class="btn btn-gold" data-nom="1">Ask for a verified audit</button>');
     }
@@ -145,9 +149,12 @@
       var b = e.target.closest('[data-nom]'); b.disabled = true; b.textContent = 'Sending…';
       try {
         if (!k.id && k.ensure) k.id = await k.ensure(); // a map place not yet on the register
-        var r = await fetch('/api/restaurants/' + k.id + '/nominate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: clientId() }) });
+        var body = { clientId: clientId() };
+        // Google places: look up the phone number only now, when a diner actually asks (it's the costly lookup).
+        if (k.contact) { try { var c = await k.contact(); if (c) { body.phone = c.phone || ''; body.website = c.website || ''; } } catch (er) {} }
+        var r = await fetch('/api/restaurants/' + k.id + '/nominate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         var j = await r.json(); if (!r.ok) throw new Error(j.error || 'failed');
-        n = j.count; mine = true;
+        n = j.count; mine = true; if (j.waPhone) k.waPhone = j.waPhone;
         try { var s = JSON.parse(localStorage.getItem('foodsafe_nominated') || '{}'); s[k.id] = 1; localStorage.setItem('foodsafe_nominated', JSON.stringify(s)); } catch (er) {}
         paint(); toast(j.already ? 'You already asked. Thanks!' : 'Thanks! Your request is counted.');
       } catch (er) { b.disabled = false; b.textContent = 'Ask for a verified audit'; toast('Could not send: ' + er.message); }

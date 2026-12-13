@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS restaurants (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS osm_id TEXT;
+-- business phone/website, filled from Google Places when a diner asks for an audit
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS website TEXT;
 CREATE INDEX IF NOT EXISTS idx_rest_latlng ON restaurants (lat, lng);
 CREATE INDEX IF NOT EXISTS idx_rest_city   ON restaurants (city);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_rest_osm ON restaurants (osm_id) WHERE osm_id IS NOT NULL;

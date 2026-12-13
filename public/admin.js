@@ -111,7 +111,10 @@
       var list = (await r.json()).nominations || [];
       el.innerHTML = list.length ? list.map(function (n) {
         return '<div class="modrow"><div class="modmain"><b>' + esc(n.name) + '</b> <span class="r">' + esc(n.city || '') + ' · ' + esc(n.count) + ' diner' + (n.count == 1 ? '' : 's') + ' asking</span>' +
-          '<div class="modcmt">Last asked ' + new Date(n.last).toLocaleString('en-IN') + ' · <a href="/r/' + encodeURIComponent(n.id) + '" target="_blank" rel="noopener">kitchen page</a></div></div>' +
+          '<div class="modcmt">Last asked ' + new Date(n.last).toLocaleString('en-IN') + ' · <a href="/r/' + encodeURIComponent(n.id) + '" target="_blank" rel="noopener">kitchen page</a>' +
+            (n.phone ? ' · <a href="tel:' + esc(n.phone.replace(/[^0-9+]/g, '')) + '">' + esc(n.phone) + '</a>' : '') +
+            (n.waPhone ? ' · <a href="https://wa.me/' + esc(n.waPhone) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+            (n.website ? ' · <a href="' + esc(n.website) + '" target="_blank" rel="noopener noreferrer">website</a>' : '') + '</div></div>' +
           '<button type="button" class="btn btn-ghost" data-outreach="' + esc(n.id) + '">Copy outreach message</button></div>';
       }).join('') : '<div class="modrow"><span class="modcmt">No nominations yet.</span></div>';
       // A ready message for the founder to send the restaurant (WhatsApp, Instagram DM, phone or in person).

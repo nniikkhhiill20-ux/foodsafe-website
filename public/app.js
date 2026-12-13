@@ -34,11 +34,7 @@
 
   // ---------------- map ----------------
   var DEFAULT = [19.0596, 72.8295];
-  var map = L.map('map', { scrollWheelZoom: false }).setView(DEFAULT, 15);
-  FSBasemap(map);
-
-  var markerLayer = L.layerGroup().addTo(map);
-  var searchLayer = L.layerGroup().addTo(map);
+  var map = FSMapKit('map', DEFAULT, 15); // Google Maps when configured, otherwise Leaflet + OpenFreeMap
   var markersByKey = {}, placeByKey = {};
   var selectedKey = null, addMode = false, loadTimer = null, loadSeq = 0;
 
@@ -48,20 +44,17 @@
     return { radius: sel ? 11 : (p.reviewCount > 0 ? 8 : 6.5), color: '#fff', weight: 2, fillColor: col, fillOpacity: p.reviewCount > 0 ? 0.95 : 0.7 };
   }
   function renderMarkers(places) {
-    markerLayer.clearLayers(); markersByKey = {}; placeByKey = {};
+    map.clearMarkers(); markersByKey = {}; placeByKey = {};
     places.forEach(function (p) {
       var k = keyOf(p); placeByKey[k] = p;
-      var m = L.circleMarker([p.lat, p.lng], styleFor(p));
-      m.bindTooltip(p.name + (p.grade ? ' · ' + p.grade : (p.reviewCount ? '' : ' · unrated')), { direction: 'top' });
-      m.on('click', function () { selectPlace(p); });
-      m.addTo(markerLayer); markersByKey[k] = m;
+      markersByKey[k] = map.addCircle(p.lat, p.lng, styleFor(p), p.name + (p.grade ? ' · ' + p.grade : (p.reviewCount ? '' : ' · unrated')), function () { selectPlace(p); });
     });
   }
   function refreshStyles() { Object.keys(placeByKey).forEach(function (k) { if (markersByKey[k]) markersByKey[k].setStyle(styleFor(placeByKey[k])); }); }
 
   async function loadForView(fit) {
     var c = map.getCenter();
-    var radius = Math.min(6000, Math.max(1200, Math.round(c.distanceTo(map.getBounds().getNorthEast()))));
+    var radius = Math.min(6000, Math.max(1200, Math.round(map.radiusM())));
     var seq = ++loadSeq;
     document.getElementById('locLabel').textContent = 'Loading nearby places…';
     try {
@@ -70,14 +63,13 @@
       renderMarkers(res.places);
       document.getElementById('locLabel').textContent = res.places.length + ' places nearby';
       if (fit && res.places.length) {
-        var b = L.latLngBounds(res.places.slice(0, 25).map(function (o) { return [o.lat, o.lng]; }));
-        b.extend([c.lat, c.lng]); map.fitBounds(b.pad(0.2), { maxZoom: 16 });
+        map.fitTo(res.places.slice(0, 25).map(function (o) { return [o.lat, o.lng]; }).concat([[c.lat, c.lng]]), 16);
       }
       if (!res.places.length) say('No places found here — try “Add a kitchen”.');
       else if (res.osmError) say('Showing saved places (OpenStreetMap was slow to respond).');
     } catch (e) { document.getElementById('locLabel').textContent = 'Could not load'; say('Could not load places: ' + e.message); }
   }
-  map.on('moveend', function () { if (addMode) return; clearTimeout(loadTimer); loadTimer = setTimeout(function () { loadForView(false); }, 400); });
+  map.onMoveEnd(function () { if (addMode) return; clearTimeout(loadTimer); loadTimer = setTimeout(function () { loadForView(false); }, 400); });
 
   // ---------------- review card ----------------
   var revCard = document.getElementById('revCard');
@@ -101,7 +93,7 @@
     pickStars = 0; pickFlags = {};
     var hasR = o.reviewCount > 0;
     var col = o.grade ? gradeColor(o.grade) : COLORS.none;
-    var srcTag = o.source === 'osm' ? 'OpenStreetMap' : (o.source === 'community' ? 'community-added' : '');
+    var srcTag = o.source === 'osm' ? 'OpenStreetMap' : (o.source === 'google' ? 'Google Maps' : (o.source === 'community' ? 'community-added' : ''));
     var flagsHtml = (o.flags || []).map(function (f) { return '<span class="flag">' + esc(f.flag) + ' <b>' + f.c + '</b></span>'; }).join('');
     var cmts = (o.reviews || []).map(function (r) {
       return '<div class="cmt"><div class="meta"><span class="st">' + starStr(r.stars).slice(0, r.stars) + '</span> ' + esc(r.author) + ' · ' + relTime(r.createdAt) +
@@ -152,6 +144,13 @@
     if (window.FSShare) {
       var rlEl = document.getElementById('reportLink');
       rlEl.parentNode.insertBefore(FSShare.nominateBox({ id: o.id, name: o.name, city: o.city, nominations: o.nominations || 0,
+        waPhone: o.waPhone || '',
+        contact: (o.osmId && /^g\//.test(o.osmId) && !o.hasPhone && map.places) ? async function () {
+          var P = await map.places();
+          var pl = new P.Place({ id: o.osmId.slice(2) });
+          await pl.fetchFields({ fields: ['internationalPhoneNumber', 'websiteURI'] });
+          return { phone: pl.internationalPhoneNumber || '', website: pl.websiteURI || '' };
+        } : null,
         ensure: async function () { var ens = await api('/api/places/ensure', { method: 'POST', body: JSON.stringify({ osmId: o.osmId, name: o.name, cuisine: o.cuisine, city: o.city, lat: o.lat, lng: o.lng }) }); o.id = ens.id; return ens.id; } }), rlEl);
     }
     var rl = document.getElementById('reportLink');
@@ -229,10 +228,7 @@
 
   // A pulsing beacon marker at a searched location.
   function dropBeacon(lat, lng, label) {
-    searchLayer.clearLayers();
-    var icon = L.divIcon({ className: 'beacon', html: '<div class="beacon-ring"></div><div class="beacon-ring beacon-ring2"></div><div class="beacon-core"></div>', iconSize: [22, 22], iconAnchor: [11, 11] });
-    var mk = L.marker([lat, lng], { icon: icon, interactive: false, zIndexOffset: 1000, keyboard: false }).addTo(searchLayer);
-    if (label) mk.bindTooltip(label, { permanent: true, direction: 'top', offset: [0, -10], className: 'beacon-label' }).openTooltip();
+    map.setBeacon(lat, lng, label);
   }
 
   // ---------------- search (geocode) ----------------
@@ -252,6 +248,7 @@
   var FOOD_TYPES = ['restaurant', 'cafe', 'fast_food', 'food_court', 'ice_cream', 'bar', 'pub', 'bakery', 'biergarten', 'deli'];
   function chooseResult(r) {
     if (!r) return;
+    if (r.g) return chooseGoogle(r);
     searchResults.hidden = true;
     var title = r.name || r.label.split(', ')[0];
     searchBox.value = title;
@@ -269,14 +266,67 @@
     }
     document.getElementById('revCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+  // Google Places search (only when the Google map is on). Economical by design:
+  // one session token per search (typing + the final pick bill as one session),
+  // and the pick asks only for Essentials fields (location, address, types).
+  var GAREA = ['locality', 'sublocality', 'sublocality_level_1', 'sublocality_level_2', 'neighborhood', 'route',
+    'political', 'administrative_area_level_1', 'administrative_area_level_2', 'administrative_area_level_3',
+    'postal_code', 'country', 'colloquial_area', 'natural_feature', 'geocode'];
+  var GFOOD = ['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'meal_delivery', 'food', 'fast_food_restaurant', 'coffee_shop', 'food_court'];
+  var gSession = null;
+  async function googleSuggest(q) {
+    var P = await map.places();
+    if (!gSession) gSession = new P.AutocompleteSessionToken();
+    var c = map.getCenter();
+    var res = await P.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+      input: q, sessionToken: gSession, includedRegionCodes: ['in'],
+      locationBias: { center: c, radius: Math.min(Math.max(map.radiusM(), 2000), 50000) },
+    });
+    var list = (res.suggestions || []).filter(function (s) { return s.placePrediction; }).slice(0, 6).map(function (s) {
+      var p = s.placePrediction;
+      var main = p.mainText ? p.mainText.text : p.text.text, sec = p.secondaryText ? p.secondaryText.text : '';
+      return { g: p, name: main, label: main + (sec ? ', ' + sec : '') };
+    });
+    renderSearchResults(list);
+  }
+  async function chooseGoogle(r) {
+    searchResults.hidden = true; searchBox.value = r.name;
+    try {
+      var place = r.g.toPlace();
+      await place.fetchFields({ fields: ['location', 'formattedAddress', 'types', 'addressComponents'] });
+      gSession = null; // the pick closes the billing session
+      var types = place.types || [];
+      var isPlace = !types.some(function (t) { return GAREA.indexOf(t) >= 0; });
+      var food = types.filter(function (t) { return GFOOD.indexOf(t) >= 0; })[0] || '';
+      var city = '';
+      (place.addressComponents || []).forEach(function (a) { if (!city && a.types && a.types.indexOf('locality') >= 0) city = a.longText || ''; });
+      var lat = place.location.lat(), lng = place.location.lng();
+      map.setView([lat, lng], isPlace ? 17 : 15);
+      dropBeacon(lat, lng, r.name);
+      loadForView(false);
+      if (isPlace) {
+        var known = null;
+        try { known = await api('/api/places/ref?osmId=' + encodeURIComponent('g/' + place.id)); } catch (er) { /* not on the register yet */ }
+        if (known && known.id) return selectPlace({ dbId: known.id, osmId: 'g/' + place.id, lat: lat, lng: lng, source: 'google' });
+        selectPlace({ dbId: null, osmId: 'g/' + place.id, name: r.name, cuisine: food.replace(/_/g, ' ').replace(/ restaurant$/, ''), city: city, lat: lat, lng: lng, source: 'google' });
+      } else {
+        revCard.innerHTML = '<div class="rev-empty"><div class="big">' + esc(r.name) + '</div><div>That’s an area, not a single place. Search for the restaurant’s name, or tap a pin nearby to rate it.</div></div>';
+      }
+      document.getElementById('revCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (e) { say('Could not open that place. Please try again.'); }
+  }
   searchBox.addEventListener('input', function () {
     var q = searchBox.value.trim();
     clearTimeout(searchT);
+    if (q.length < 3 && map.engine === 'google') { searchResults.hidden = true; return; }
     if (q.length < 2) { searchResults.hidden = true; return; }
     searchT = setTimeout(async function () {
-      try { var c = map.getCenter(); var d = await api('/api/geocode?q=' + encodeURIComponent(q) + '&lat=' + c.lat + '&lng=' + c.lng); renderSearchResults(d.results || []); }
+      try {
+        if (map.engine === 'google') { await googleSuggest(q); return; }
+        var c = map.getCenter(); var d = await api('/api/geocode?q=' + encodeURIComponent(q) + '&lat=' + c.lat + '&lng=' + c.lng); renderSearchResults(d.results || []);
+      }
       catch (e) { /* silent */ }
-    }, 350);
+    }, map.engine === 'google' ? 400 : 350);
   });
   searchBox.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); chooseResult(lastResults[0]); }
@@ -305,7 +355,7 @@
       b.className = 'citychip'; b.type = 'button'; b.textContent = c[0];
       b.onclick = function () {
         Array.prototype.forEach.call(cityRow.children, function (el) { el.classList.toggle('active', el === b); });
-        searchLayer.clearLayers();
+        map.clearBeacon();
         map.setView([c[1], c[2]], 14);
         loadForView(false);
       };
@@ -316,9 +366,9 @@
   // ---------------- add a kitchen ----------------
   var addBtn = document.getElementById('addBtn'), addBanner = document.getElementById('addBanner');
   var addModal = document.getElementById('addModal'), pickedLatLng = null;
-  function setAddMode(on) { addMode = on; addBanner.classList.toggle('on', on); addBtn.textContent = on ? 'Cancel adding' : 'Add a kitchen'; map.getContainer().style.cursor = on ? 'crosshair' : ''; }
+  function setAddMode(on) { addMode = on; addBanner.classList.toggle('on', on); addBtn.textContent = on ? 'Cancel adding' : 'Add a kitchen'; map.setCursor(on ? 'crosshair' : ''); }
   addBtn.onclick = function () { setAddMode(!addMode); };
-  map.on('click', function (e) { if (!addMode) return; pickedLatLng = e.latlng; document.getElementById('addErr').textContent = ''; addModal.classList.add('on'); });
+  map.onClick(function (latlng) { if (!addMode) return; pickedLatLng = latlng; document.getElementById('addErr').textContent = ''; addModal.classList.add('on'); });
   document.getElementById('addCancel').onclick = function () { addModal.classList.remove('on'); };
   addModal.addEventListener('click', function (e) { if (e.target === addModal) addModal.classList.remove('on'); });
   document.getElementById('addSubmit').onclick = async function () {
@@ -446,7 +496,7 @@
   })();
 
   // ---------------- init ----------------
-  setTimeout(function () { map.invalidateSize(); loadForView(true); }, 100);
+  setTimeout(function () { map.invalidate(); loadForView(true); }, 100);
   loadStats();
   loadMyReviews();
   initNationalMap();
