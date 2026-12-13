@@ -111,7 +111,7 @@
       if (!ph || window.FS_selected !== o) return; // no photo, or the diner already opened another card
       var top = revCard.querySelector('.rev-top'); if (!top || revCard.querySelector('.rev-photo')) return;
       var fig = document.createElement('figure'); fig.className = 'rev-photo';
-      var img = document.createElement('img'); img.alt = 'Photo of ' + o.name; img.loading = 'lazy'; img.src = ph.src;
+      var img = document.createElement('img'); img.alt = 'Photo of ' + o.name; img.loading = 'lazy'; img.referrerPolicy = 'strict-origin-when-cross-origin'; img.src = ph.src;
       img.onerror = function () { fig.remove(); };
       var cap = document.createElement('figcaption');
       cap.innerHTML = 'Photo' + (ph.by.length ? ': ' + ph.by.map(function (a) {
