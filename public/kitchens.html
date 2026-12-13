@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Self-audit your kitchen — FoodSafe Pro</title>
+<title>For restaurants — FoodSafe Pro</title>
 <meta name="description" content="For restaurants in India: a Hygiene Rating readiness self-audit with photo evidence and AI photo checks, a risk score and report, and a QR trust badge.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230F212C'/%3E%3Cpath d='M33 52l11 11 22-26' fill='none' stroke='%23E8A200' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,49 +56,83 @@
 <section class="audit" id="audit">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker">Try it now · free</div>
+      <div class="kicker">See how it works · early access</div>
       <h2>Is your kitchen audit-ready?</h2>
-      <p>Answer every item and back it up with a photo: every critical "Yes" needs one, and a "Yes" without a photo scores lower. Photos that are dark, blurry, more than a week old or reused for another item don't count, and an AI check reads each photo (labels, dates, fridge readings) and rejects ones that don't show the item. When everything is in, turn it into a dated, fingerprinted report. Photos are saved to FoodSafe Pro's records when you add them, and your answers and report when you generate it. It stays self-declared until a verifier visits.</p>
+      <p>Here's what the FoodSafe Pro self-audit looks like on your phone. Every answer is backed by a photo, an AI check reads each photo, and the result is a scored, fingerprinted report. We're opening it to kitchens in small batches. Request early access and we'll set you up.</p>
     </div>
-    <div class="audit-grid">
-      <div class="audit-main">
-        <div class="audit-meta">
-          <fieldset class="aprior aprior-first">
-            <legend>Has this outlet ever had a hygiene audit or inspection?</legend>
-            <div class="aprior-opts">
-              <label><input type="radio" name="aPrior" value="no"> No, never audited</label>
-              <label><input type="radio" name="aPrior" value="yes"> Yes</label>
-              <label><input type="radio" name="aPrior" value="unsure"> Not sure</label>
-            </div>
-            <div class="aprior-more" id="aPriorMore" hidden>
-              <div><label for="aPType">Type of audit</label><select id="aPType"><option value="">Choose…</option><option value="fssai-inspection">FSSAI / food safety officer inspection</option><option value="fssai-hygiene-rating">FSSAI Hygiene Rating audit</option><option value="third-party">Third-party audit agency</option><option value="brand-internal">Brand or chain's own audit</option><option value="other">Other</option></select></div>
-              <div><label for="aPAgency">Auditor or agency</label><input type="text" id="aPAgency" maxlength="100" placeholder="e.g. name of agency or officer"></div>
-              <div><label for="aPDate">Date of last audit</label><input type="date" id="aPDate"></div>
-              <div><label for="aPResult">Result or rating (if any)</label><input type="text" id="aPResult" maxlength="60" placeholder="e.g. Hygiene Rating 4, Passed"></div>
-              <div><label for="aPCert">Certificate or report no. (optional)</label><input type="text" id="aPCert" maxlength="60"></div>
-            </div>
-            <p class="aprior-note" id="aPriorNote"></p>
-          </fieldset>
-          <div><label for="aOutlet">Outlet name</label><input type="text" id="aOutlet" maxlength="120" placeholder="e.g. Sharma Ji Ka Dhaba, Bandra"></div>
-          <div><label for="aLicence">FSSAI licence / registration no.</label><input type="text" id="aLicence" maxlength="14" inputmode="numeric" placeholder="14 digits"></div>
-          <div><label for="aBy">Filled in by</label><input type="text" id="aBy" maxlength="60" placeholder="Your name"></div>
+    <div class="mock-grid">
+      <figure class="mock">
+        <div class="phone" aria-hidden="true">
+          <div class="ph-bar"><span>9:41</span><span>FoodSafe Pro</span><span>●●●</span></div>
+          <div class="ph-body">
+            <div class="ph-sec">Storage temperatures <small>3 / 4</small></div>
+            <div class="ph-q"><span class="ph-crit">Critical</span>Fridges hold food at 5°C or below</div>
+            <div class="ph-yn"><span class="on">Yes</span><span>No</span><span>N/A</span></div>
+            <div class="ph-photo"><div class="ph-img ph-img-fridge"><b>3.2°C</b></div><div><b>fridge_kitchen.jpg</b><small>Taken today, 10:14</small></div></div>
+            <div class="ph-ai ok">✓ AI check: thermometer reads 3.2°C. Shows the item.</div>
+            <div class="ph-q">Raw and cooked food stored separately</div>
+            <div class="ph-yn"><span class="on">Yes</span><span>No</span><span>N/A</span></div>
+            <div class="ph-ai bad">✕ AI check: photo shows a menu, not the fridge. Retake it.</div>
+          </div>
         </div>
-        <div id="auditList"></div>
-      </div>
-      <aside class="audit-side" aria-live="polite">
-        <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="dial-bg"/><circle cx="60" cy="60" r="50" class="dial-fg" id="dialFg"/></svg><div class="dial-n"><b id="aScore">0</b><small>readiness</small></div></div>
-        <div class="risk" id="aRisk">Start answering</div>
-        <div class="aside-facts">
-          <div><b id="aDone">0</b>/<span id="aTotal">0</span> answered</div>
-          <div><b id="aCrit">0</b> critical gaps</div>
-          <div><b id="aPhotos">0</b> photos</div>
+        <figcaption><b>1. Answer with proof</b>A 23-point checklist. Each "Yes" carries a dated photo, and an AI check confirms it really shows the item.</figcaption>
+      </figure>
+      <figure class="mock">
+        <div class="phone" aria-hidden="true">
+          <div class="ph-bar"><span>9:52</span><span>Readiness</span><span>●●●</span></div>
+          <div class="ph-body ph-center">
+            <div class="ph-dial"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="dial-bg"/><circle cx="60" cy="60" r="50" class="dial-fg" style="stroke:var(--amber);stroke-dasharray:314;stroke-dashoffset:75"/></svg><div><b>76</b><small>readiness</small></div></div>
+            <div class="ph-risk">Medium risk</div>
+            <div class="ph-facts"><span><b>21</b>/23 answered</span><span><b>1</b> critical gap</span><span><b>19</b> photos</span></div>
+            <div class="ph-bars">
+              <div><span>Staff hygiene</span><i style="--w:92%"></i></div>
+              <div><span>Storage</span><i style="--w:81%"></i></div>
+              <div><span>Pest control</span><i style="--w:55%;--c:var(--red)"></i></div>
+              <div><span>Water &amp; cleaning</span><i style="--w:88%"></i></div>
+              <div><span>Paperwork</span><i style="--w:70%;--c:var(--amber)"></i></div>
+            </div>
+            <div class="ph-gap">Fix first: pest-control service record older than 90 days</div>
+          </div>
         </div>
-        <div id="aGate" class="agate"></div>
-        <div id="aBars" class="abars"></div>
-        <button class="btn btn-stamp" id="aReport" type="button">Generate report</button>
-        <button class="btn btn-ghost" id="aReset" type="button">Start over</button>
-        <p class="aside-note">A self-declared check to help you prepare. It is not a certificate, an FSSAI inspection or a Hygiene Rating.</p>
-      </aside>
+        <figcaption><b>2. See your score</b>Critical items count double. One failed critical item raises the risk, and you get a fix-it list.</figcaption>
+      </figure>
+      <figure class="mock">
+        <div class="phone" aria-hidden="true">
+          <div class="ph-bar"><span>10:05</span><span>Report</span><span>●●●</span></div>
+          <div class="ph-body">
+            <div class="ph-doc">
+              <div class="ph-doc-h"><b>Self-audit report</b><small>FSP-20261213-7K2QD</small></div>
+              <div class="ph-row"><span>Outlet</span><b>Sharma Ji Ka Dhaba, Bandra</b></div>
+              <div class="ph-row"><span>FSSAI no.</span><b>1152•••••••••0</b></div>
+              <div class="ph-row"><span>Readiness</span><b>76 · Medium risk</b></div>
+              <div class="ph-row"><span>Evidence</span><b>19 photos, AI-checked</b></div>
+              <div class="ph-thumbs"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="ph-fp">Fingerprint 9f3a…c41e</div>
+              <div class="ph-stamp">Self-declared</div>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>3. Get a report</b>A dated, fingerprinted PDF to hand an inspector or a brand partner. It stays self-declared until a verifier visits.</figcaption>
+      </figure>
+      <figure class="mock">
+        <div class="phone" aria-hidden="true">
+          <div class="ph-bar"><span>10:06</span><span>Badge</span><span>●●●</span></div>
+          <div class="ph-body ph-center">
+            <div class="ph-badge">
+              <div class="ph-badge-top">FoodSafe Pro</div>
+              <svg class="ph-qr" viewBox="-1 -1 23 23" shape-rendering="crispEdges"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/><g fill="#0F212C"><rect x="0" y="0" width="7" height="7"/><rect x="1" y="1" width="5" height="5" fill="#fff"/><rect x="2" y="2" width="3" height="3"/><rect x="14" y="0" width="7" height="7"/><rect x="15" y="1" width="5" height="5" fill="#fff"/><rect x="16" y="2" width="3" height="3"/><rect x="0" y="14" width="7" height="7"/><rect x="1" y="15" width="5" height="5" fill="#fff"/><rect x="2" y="16" width="3" height="3"/><rect x="8" y="0" width="1" height="1"/><rect x="9" y="0" width="1" height="1"/><rect x="11" y="0" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="11" y="1" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="12" y="2" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="0" y="8" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="16" y="8" width="1" height="1"/><rect x="0" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="14" y="9" width="1" height="1"/><rect x="15" y="9" width="1" height="1"/><rect x="17" y="9" width="1" height="1"/><rect x="18" y="9" width="1" height="1"/><rect x="19" y="9" width="1" height="1"/><rect x="20" y="9" width="1" height="1"/><rect x="0" y="10" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="13" y="10" width="1" height="1"/><rect x="14" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/><rect x="18" y="10" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="20" y="10" width="1" height="1"/><rect x="2" y="11" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="12" y="11" width="1" height="1"/><rect x="17" y="11" width="1" height="1"/><rect x="18" y="11" width="1" height="1"/><rect x="19" y="11" width="1" height="1"/><rect x="0" y="12" width="1" height="1"/><rect x="1" y="12" width="1" height="1"/><rect x="2" y="12" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="5" y="12" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="13" y="12" width="1" height="1"/><rect x="14" y="12" width="1" height="1"/><rect x="15" y="12" width="1" height="1"/><rect x="16" y="12" width="1" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="20" y="12" width="1" height="1"/><rect x="9" y="13" width="1" height="1"/><rect x="10" y="13" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="12" y="13" width="1" height="1"/><rect x="14" y="13" width="1" height="1"/><rect x="15" y="13" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="20" y="13" width="1" height="1"/><rect x="12" y="14" width="1" height="1"/><rect x="13" y="14" width="1" height="1"/><rect x="14" y="14" width="1" height="1"/><rect x="18" y="14" width="1" height="1"/><rect x="19" y="14" width="1" height="1"/><rect x="13" y="15" width="1" height="1"/><rect x="15" y="15" width="1" height="1"/><rect x="16" y="15" width="1" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="18" y="15" width="1" height="1"/><rect x="19" y="15" width="1" height="1"/><rect x="9" y="16" width="1" height="1"/><rect x="13" y="16" width="1" height="1"/><rect x="14" y="16" width="1" height="1"/><rect x="15" y="16" width="1" height="1"/><rect x="16" y="16" width="1" height="1"/><rect x="17" y="16" width="1" height="1"/><rect x="8" y="17" width="1" height="1"/><rect x="11" y="17" width="1" height="1"/><rect x="16" y="17" width="1" height="1"/><rect x="17" y="17" width="1" height="1"/><rect x="19" y="17" width="1" height="1"/><rect x="9" y="18" width="1" height="1"/><rect x="10" y="18" width="1" height="1"/><rect x="13" y="18" width="1" height="1"/><rect x="14" y="18" width="1" height="1"/><rect x="15" y="18" width="1" height="1"/><rect x="18" y="18" width="1" height="1"/><rect x="9" y="19" width="1" height="1"/><rect x="11" y="19" width="1" height="1"/><rect x="12" y="19" width="1" height="1"/><rect x="17" y="19" width="1" height="1"/><rect x="20" y="19" width="1" height="1"/><rect x="8" y="20" width="1" height="1"/><rect x="9" y="20" width="1" height="1"/><rect x="10" y="20" width="1" height="1"/><rect x="12" y="20" width="1" height="1"/><rect x="13" y="20" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="16" y="20" width="1" height="1"/><rect x="17" y="20" width="1" height="1"/><rect x="20" y="20" width="1" height="1"/></g></svg>
+              <div class="ph-badge-g"><span>A</span>Community grade</div>
+              <div class="ph-badge-v">✓ Verified · Dec 2026</div>
+              <small>Scan to see our live record</small>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>4. Show diners</b>A QR badge for the door, menu or delivery bag. Guests scan it and see your live grade and verification.</figcaption>
+      </figure>
+    </div>
+    <div class="mock-cta">
+      <button class="btn btn-stamp" type="button" data-plan="kitchen" data-title="Request early access">Request early access</button>
+      <span>Screens shown are illustrative. Free to try for early kitchens.</span>
     </div>
   </div>
 </section>
@@ -133,7 +167,7 @@
     <div class="sec-head">
       <div class="kicker">Pricing</div>
       <h2>Simple enough for a single kitchen.</h2>
-      <p>No hardware, no installation, no long contract. Start with the free self-audit; pay when you want the badge, reports and a human verifier.</p>
+      <p>No hardware, no installation, no long contract. Early kitchens try it free; pay when you want the badge, reports and a human verifier.</p>
     </div>
     <div class="plans">
       <div class="plan"><h3>Diners</h3><div class="price">Free</div><ul><li>Grades and reviews for kitchens near you</li><li>Rate, review and add kitchens</li><li>Report unsafe food to the authorities</li></ul><a class="btn btn-ghost" href="/diners#rate">Rate nearby</a></div>
@@ -163,20 +197,6 @@
       <div class="submitrow" style="margin-top:16px"><button class="btn btn-stamp" type="submit" id="leadSubmit">Send</button><button class="btn btn-ghost" type="button" id="leadCancel">Cancel</button></div>
     </form>
   </div>
-</div>
-
-<div class="modal-bg" id="missModal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="missTitle">
-    <h3 id="missTitle">Please attach photos first</h3>
-    <p id="missLead" style="color:var(--muted);font-size:14px;margin:0"></p>
-    <ul class="misslist" id="missList"></ul>
-    <div class="submitrow" style="margin-top:14px"><button class="btn btn-stamp" type="button" id="missGo">Go to the first one</button><button class="btn btn-ghost" type="button" id="missClose">Close</button></div>
-  </div>
-</div>
-
-<div class="report-view" id="reportView" hidden>
-  <div class="report-bar"><button class="btn btn-stamp" type="button" id="rPrint">Print or save as PDF</button><button class="btn btn-ghost" type="button" id="rCopy">Copy fingerprint</button><button class="btn btn-ghost" type="button" id="rClose">Close</button><span class="rsaved" id="rSaved"></span></div>
-  <article class="report-doc" id="reportDoc"></article>
 </div>
 
 <footer>
