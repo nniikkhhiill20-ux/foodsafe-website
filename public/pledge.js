@@ -30,7 +30,7 @@
     var no = certNo(number);
     var date = dateStr || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
     var msg = encodeURIComponent('I just took the FoodSafe Pro pledge' + (no ? ' (' + no + ')' : '') + ' — I’ll check the grade before I order and rate the kitchens I eat from. Join the movement for public food safety. #GradeBeforeYouEat');
-    var url = encodeURIComponent(location.origin + '/');
+    var url = encodeURIComponent((/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://www.food-safe.in') + '/');
     var seal = '<svg class="cseal" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#E8A200" stroke-width="4"/><circle cx="50" cy="50" r="34" fill="none" stroke="#E8A200" stroke-width="2" stroke-dasharray="3 5"/><path d="M34 52l11 11 22-26" fill="none" stroke="#E8A200" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     document.getElementById('pledgeState').innerHTML =
       '<div class="certificate" id="certCard">' + seal +

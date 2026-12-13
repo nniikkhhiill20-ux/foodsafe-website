@@ -17,6 +17,19 @@ const { seedIfEmpty } = require('./src/seed');
 const app = express();
 app.set('trust proxy', 1); // Railway sits behind a proxy
 
+// The site's public address. Visits to the old Railway address or the bare
+// domain are sent here, so every link and QR code ends up in one place.
+const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://www.food-safe.in').replace(/\/+$/, '');
+const PUBLIC_HOST = PUBLIC_URL.replace(/^https?:\/\//, '');
+const OLD_HOSTS = ['foodsafe-website-production.up.railway.app', 'food-safe.in'];
+app.use((req, res, next) => {
+  const host = String(req.get('host') || '').toLowerCase();
+  if (req.path === '/healthz' || host === PUBLIC_HOST || !OLD_HOSTS.includes(host)) return next();
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  res.redirect(301, PUBLIC_URL + req.originalUrl);
+});
+
+
 // ---- security + basics ----
 app.use(helmet({
   contentSecurityPolicy: {
@@ -290,7 +303,7 @@ async function overpassNear(lat, lng, radius) {
       const to = setTimeout(() => ctrl.abort(), 18000);
       const r = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json', 'User-Agent': 'FoodSafePro/1.0 (citizens food-safety project; contact via foodsafe-website-production.up.railway.app)' },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json', 'User-Agent': 'FoodSafePro/1.0 (citizens food-safety project; contact via www.food-safe.in)' },
         body: 'data=' + encodeURIComponent(q), signal: ctrl.signal,
       });
       clearTimeout(to);
@@ -389,7 +402,7 @@ async function nominatim(q, viewbox) {
   const base = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=in&q=' + encodeURIComponent(q) + viewbox;
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), 8000);
-  const r = await fetch(base, { headers: { 'User-Agent': 'FoodSafePro/1.0 (citizens food-safety project; contact via foodsafe-website-production.up.railway.app)', 'Accept': 'application/json', 'Accept-Language': 'en' }, signal: ctrl.signal });
+  const r = await fetch(base, { headers: { 'User-Agent': 'FoodSafePro/1.0 (citizens food-safety project; contact via www.food-safe.in)', 'Accept': 'application/json', 'Accept-Language': 'en' }, signal: ctrl.signal });
   clearTimeout(to);
   if (!r.ok) throw new Error('geocode ' + r.status);
   return await r.json();
@@ -476,7 +489,7 @@ app.post('/api/restaurants/:id/nominate', writeLimiter, async (req, res) => {
       const k = r.rows[0];
       sendAlert('Audit nomination: ' + k.name + (k.city ? ' (' + k.city + ')' : '') + ' · ' + count + ' diner' + (count === 1 ? '' : 's'),
         [count + ' diner' + (count === 1 ? ' has' : 's have') + ' now asked ' + k.name + (k.city ? ', ' + k.city : '') + ' to get a FoodSafe Pro verified audit.', '',
-          'Kitchen page: ' + req.protocol + '://' + req.get('host') + '/r/' + id, '', 'This is a warm lead: you can contact the restaurant and tell them diners are asking.'].join('\n'));
+          'Kitchen page: ' + PUBLIC_URL + '/r/' + id, '', 'This is a warm lead: you can contact the restaurant and tell them diners are asking.'].join('\n'));
     }
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
@@ -486,13 +499,13 @@ app.get('/r/:id', (req, res) => {
   if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).send('Not found');
   // Fill in the link-preview tags (WhatsApp, Instagram, X) with this kitchen's name and grade.
   const page = path.join(__dirname, 'public', 'kitchen.html');
-  query("SELECT r.name, r.city, COUNT(v.id)::int cnt, COALESCE(AVG(v.stars),0)::float avg FROM restaurants r LEFT JOIN reviews v ON v.restaurant_id=r.id AND v.status='live' WHERE r.id=$1 AND r.status='live' GROUP BY r.id", [parseInt(req.params.id, 10)])
+  query("SELECT r.id, r.name, r.city, COUNT(v.id)::int cnt, COALESCE(AVG(v.stars),0)::float avg FROM restaurants r LEFT JOIN reviews v ON v.restaurant_id=r.id AND v.status='live' WHERE r.id=$1 AND r.status='live' GROUP BY r.id", [parseInt(req.params.id, 10)])
     .then(({ rows }) => {
       if (!rows.length) return res.sendFile(page);
       const k = rows[0], e = (x) => String(x).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
       const title = k.name + (k.city ? ', ' + k.city : '') + ' · FoodSafe Pro';
       const desc = k.cnt ? 'Diner hygiene grade ' + GRADE(k.avg) + ' from ' + k.cnt + ' review' + (k.cnt === 1 ? '' : 's') + '. See the record, or rate it yourself.' : 'No hygiene ratings yet. Be the first to rate this kitchen on FoodSafe Pro.';
-      const tags = '<meta property="og:title" content="' + e(title) + '">\n<meta property="og:description" content="' + e(desc) + '">\n<meta property="og:type" content="website">\n';
+      const tags = '<meta property="og:title" content="' + e(title) + '">\n<meta property="og:description" content="' + e(desc) + '">\n<meta property="og:type" content="website">\n<meta property="og:url" content="' + PUBLIC_URL + '/r/' + k.id + '">\n<link rel="canonical" href="' + PUBLIC_URL + '/r/' + k.id + '">\n';
       fs.readFile(page, 'utf8', (err, html) => {
         if (err) return res.sendFile(page);
         res.type('html').send(html.replace(/<meta name="description"[^>]*>/, '<meta name="description" content="' + e(desc) + '">').replace('<title>', '<title>' + e(k.name) + ' · ').replace('</head>', tags + '</head>'));
