@@ -602,3 +602,7 @@ button.lk-row{width:100%;font:inherit;text-align:left;cursor:pointer}
 .checkerbox{margin-top:14px;padding:14px;border-radius:12px;background:var(--navy);color:var(--on-navy)}
 .checkerbox b{color:var(--gold)}
 .checkerbox p{margin:6px 0 10px;font-size:14px;color:var(--on-navy-muted)}
+/* Rating form heading: the main action on the card, so it must stand out */
+.rev-form > .rlabel:first-child{font-family:var(--f-body);font-size:16px;font-weight:700;letter-spacing:.04em;color:var(--ink);margin-bottom:6px}
+.starpick{font-size:36px}
+.starpick button{color:#B8C4CA;font-size:inherit;line-height:1}
