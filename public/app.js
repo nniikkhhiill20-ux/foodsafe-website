@@ -176,8 +176,9 @@
     document.dispatchEvent(new CustomEvent('fs:selected', { detail: o }));
     loadPlacePhoto(o);
     if (window.FSShare) {
-      var rlEl = document.getElementById('reportLink');
-      rlEl.parentNode.insertBefore(FSShare.nominateBox({ id: o.id, name: o.name, city: o.city, nominations: o.nominations || 0,
+      // The audit request sits at the very end of the card, after the rating form.
+      var bodyEl = revCard.querySelector('.rev-body');
+      bodyEl.appendChild(FSShare.nominateBox({ id: o.id, name: o.name, city: o.city, nominations: o.nominations || 0,
         waPhone: o.waPhone || '',
         contact: (o.osmId && /^g\//.test(o.osmId) && !o.hasPhone && map.places) ? async function () {
           var P = await map.places();
@@ -185,7 +186,7 @@
           await pl.fetchFields({ fields: ['internationalPhoneNumber', 'websiteURI'] });
           return { phone: pl.internationalPhoneNumber || '', website: pl.websiteURI || '' };
         } : null,
-        ensure: async function () { var ens = await api('/api/places/ensure', { method: 'POST', body: JSON.stringify({ osmId: o.osmId, name: o.name, cuisine: o.cuisine, city: o.city, lat: o.lat, lng: o.lng }) }); o.id = ens.id; return ens.id; } }), rlEl);
+        ensure: async function () { var ens = await api('/api/places/ensure', { method: 'POST', body: JSON.stringify({ osmId: o.osmId, name: o.name, cuisine: o.cuisine, city: o.city, lat: o.lat, lng: o.lng }) }); o.id = ens.id; return ens.id; } }));
     }
     var rl = document.getElementById('reportLink');
     if (rl) rl.onclick = function (e) { e.preventDefault(); openReport(o); };
