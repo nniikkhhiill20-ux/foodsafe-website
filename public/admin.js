@@ -111,8 +111,18 @@
       var list = (await r.json()).nominations || [];
       el.innerHTML = list.length ? list.map(function (n) {
         return '<div class="modrow"><div class="modmain"><b>' + esc(n.name) + '</b> <span class="r">' + esc(n.city || '') + ' · ' + esc(n.count) + ' diner' + (n.count == 1 ? '' : 's') + ' asking</span>' +
-          '<div class="modcmt">Last asked ' + new Date(n.last).toLocaleString('en-IN') + ' · <a href="/r/' + encodeURIComponent(n.id) + '" target="_blank" rel="noopener">kitchen page</a></div></div></div>';
+          '<div class="modcmt">Last asked ' + new Date(n.last).toLocaleString('en-IN') + ' · <a href="/r/' + encodeURIComponent(n.id) + '" target="_blank" rel="noopener">kitchen page</a></div></div>' +
+          '<button type="button" class="btn btn-ghost" data-outreach="' + esc(n.id) + '">Copy outreach message</button></div>';
       }).join('') : '<div class="modrow"><span class="modcmt">No nominations yet.</span></div>';
+      // A ready message for the founder to send the restaurant (WhatsApp, Instagram DM, phone or in person).
+      el.onclick = function (e) {
+        var b = e.target.closest('[data-outreach]'); if (!b) return;
+        var n = list.filter(function (x) { return String(x.id) === b.getAttribute('data-outreach'); })[0]; if (!n) return;
+        var url = 'https://www.food-safe.in/r/' + n.id;
+        var msg = 'Hi ' + n.name + ' team, this is FoodSafe Pro. ' + n.count + ' diner' + (n.count == 1 ? ' has' : 's have') + ' asked on our site for your kitchen to get a verified hygiene audit: ' + url +
+          '\n\nA verified audit gives you a "Verified" badge for your door, menu and Instagram, and shows guests you have nothing to hide. Can we set up a quick call?';
+        if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { b.textContent = 'Copied ✓'; }, function () { window.prompt('Copy this message:', msg); });
+      };
     } catch (e) { el.innerHTML = '<div class="modrow"><span class="modcmt">Could not load nominations.</span></div>'; }
   })();
 

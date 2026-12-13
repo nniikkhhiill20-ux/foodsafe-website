@@ -565,3 +565,5 @@ button.lk-row{width:100%;font:inherit;text-align:left;cursor:pointer}
 .nomcount b{font:34px var(--f-display);color:var(--ink);line-height:1}
 .nomcount span{font-weight:600}
 .rhint{font-size:12.5px;color:var(--muted);margin:-4px 0 8px}
+.btn-ig{background:linear-gradient(45deg,#f09433,#dc2743 50%,#bc1888);color:#fff;border-color:transparent}
+.btn-ig:hover{filter:brightness(1.07);color:#fff}

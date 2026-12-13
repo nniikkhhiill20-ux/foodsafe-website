@@ -59,8 +59,41 @@
     c.font = '500 34px ' + sans; c.fillText(SITE_HOST + '/r/' + r.id, 96, H - 70);
     return cv;
   }
-  function cardBlob(r) { return new Promise(function (res) { ratingCard(r).toBlob(function (b) { res(b); }, 'image/png'); }); }
   function fileName(r) { return 'FoodSafePro-' + String(r.name).replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40) + '.png'; }
+
+  // Share an image: the phone's share sheet (Instagram, WhatsApp status…) where
+  // the browser supports it, otherwise download it to post by hand.
+  // Instagram has no web link that posts for you, so this is the only route.
+  async function shareImage(cv, name, text) {
+    var blob = await new Promise(function (res) { cv.toBlob(function (b) { res(b); }, 'image/png'); });
+    var file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    toast('Image saved. Open Instagram on your phone, add it to your story and tag the restaurant.');
+  }
+
+  // Story image (1080x1920) asking a restaurant to get verified, for the diner to post and tag it.
+  function nominationCard(k, n) {
+    var W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d'), sans = '"IBM Plex Sans", "Segoe UI", Arial, sans-serif', disp = 'Anton, Impact, "Arial Black", sans-serif';
+    c.fillStyle = '#0F212C'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#E8A200'; c.lineWidth = 6; c.strokeRect(40, 40, W - 80, H - 80);
+    c.fillStyle = '#E8A200'; c.font = '600 38px ' + sans; c.fillText('FOODSAFE PRO', 100, 180);
+    c.fillStyle = '#E8A200'; c.font = '300px ' + disp; c.fillText(String(n), 100, 560);
+    c.fillStyle = '#EAF1F3'; c.font = '96px ' + disp; c.fillText(n === 1 ? 'DINER WANTS' : 'DINERS WANT', 100, 690);
+    c.fillStyle = '#FFFFFF'; c.font = '110px ' + disp;
+    var y = 830; wrap(c, String(k.name).toUpperCase(), W - 200).slice(0, 3).forEach(function (l) { c.fillText(l, 100, y); y += 124; });
+    c.fillStyle = '#EAF1F3'; c.font = '72px ' + disp; c.fillText('TO GET A VERIFIED', 100, y + 30); c.fillText('HYGIENE AUDIT', 100, y + 116);
+    c.fillStyle = '#9DB6C0'; c.font = '500 40px ' + sans; c.fillText('Show us your kitchen is clean.', 100, y + 210);
+    c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(100, H - 520, W - 200, 150);
+    c.fillStyle = '#9DB6C0'; c.font = '500 34px ' + sans; c.fillText('Tag the restaurant here', 140, H - 430);
+    c.fillStyle = '#D63F1E'; c.fillRect(0, H - 300, W, 300);
+    c.fillStyle = '#FFFFFF'; c.font = '70px ' + disp; c.fillText('ADD YOUR VOTE', 100, H - 175);
+    c.font = '500 40px ' + sans; c.fillText(SITE_HOST + '/r/' + k.id, 100, H - 105);
+    return cv;
+  }
 
   // Shown after a diner posts a review. r = {id, name, city, stars, flags}
   function sharePanel(r) {
@@ -71,18 +104,13 @@
     el.innerHTML = '<b>Thanks for rating! Now get your friends to rate too.</b>' +
       '<div class="sharebtns">' +
         '<a class="btn btn-wa" href="' + esc(waLink(text)) + '" target="_blank" rel="noopener">Share on WhatsApp</a>' +
-        '<button type="button" class="btn btn-ghost" data-act="img">Share as image</button>' +
+        '<button type="button" class="btn btn-ig" data-act="img">Share to Instagram story</button>' +
         '<button type="button" class="btn btn-ghost" data-act="copy">Copy link</button>' +
-      '</div><small>The image fits a WhatsApp status or Instagram story.</small>';
+      '</div><small>On your phone, pick Instagram (or WhatsApp status) from the share menu. On a computer, the image downloads so you can post it from your phone.</small>';
     el.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
       if (b.getAttribute('data-act') === 'copy') return copy(pageURL(r.id));
-      var blob = await cardBlob(r), file = new File([blob], fileName(r), { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
-      }
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
-      toast('Image saved. Post it to your status or story.');
+      await shareImage(ratingCard(r), fileName(r), text);
     });
     return el;
   }
@@ -92,20 +120,24 @@
     var el = document.createElement('div'), n = k.nominations || 0, mine = false;
     try { mine = !!JSON.parse(localStorage.getItem('foodsafe_nominated') || '{}')[k.id]; } catch (e) {}
     el.className = 'nombox';
-    function msg(count) {
-      return 'Hi ' + k.name + ', ' + (count > 1 ? count + ' diners' : 'diners') + ' on FoodSafe Pro want your kitchen to get a verified hygiene audit. ' +
-        'A verified badge shows guests you have nothing to hide: ' + pageURL(k.id);
+    function friendsMsg() {
+      return 'Want ' + k.name + ' to prove its kitchen is clean? I\'ve asked it to get a verified hygiene audit on FoodSafe Pro. Add your vote: ' + pageURL(k.id);
     }
     function paint() {
       el.innerHTML = '<div class="nomcount"><b>' + n + '</b><span>' + (n === 1 ? 'diner wants' : 'diners want') + ' this kitchen verified</span></div>' +
         (mine
-          ? '<p>You asked for a verified audit. Tell the restaurant: send them a WhatsApp, or share this with friends who eat there.</p>' +
-            '<div class="sharebtns"><a class="btn btn-wa" href="' + esc(waLink(msg(n))) + '" target="_blank" rel="noopener">Tell them on WhatsApp</a></div>'
-          : '<p>Want proof this kitchen is clean? Ask it to get a FoodSafe Pro verified audit. We\'ll let the restaurant know diners are asking.</p>' +
+          ? '<p>Your request is counted and shown here. The FoodSafe Pro team contacts the kitchens with the most requests. Want to push it? Tag the restaurant on Instagram, or get friends who eat here to add their vote.</p>' +
+            '<div class="sharebtns"><button type="button" class="btn btn-ig" data-tag="1">Tag them on Instagram</button>' +
+            '<a class="btn btn-wa" href="' + esc(waLink(friendsMsg())) + '" target="_blank" rel="noopener">Get friends to vote</a></div>'
+          : '<p>Want proof this kitchen is clean? Ask it to get a FoodSafe Pro verified audit. Requests are counted publicly here, and the FoodSafe Pro team contacts the kitchens with the most requests.</p>' +
             '<button type="button" class="btn btn-gold" data-nom="1">Ask for a verified audit</button>');
     }
     paint();
     el.addEventListener('click', async function (e) {
+      if (e.target.closest('[data-tag]')) {
+        return shareImage(nominationCard(k, n), 'FoodSafePro-verify-' + String(k.name).replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40) + '.png',
+          n + ' diners want ' + k.name + ' to get a verified hygiene audit. Add your vote: ' + pageURL(k.id));
+      }
       if (!e.target.closest('[data-nom]')) return;
       var b = e.target.closest('[data-nom]'); b.disabled = true; b.textContent = 'Sending…';
       try {
@@ -120,5 +152,5 @@
     return el;
   }
 
-  window.FSShare = { sharePanel: sharePanel, nominateBox: nominateBox, waLink: waLink, ratingCard: ratingCard };
+  window.FSShare = { sharePanel: sharePanel, nominateBox: nominateBox, waLink: waLink, ratingCard: ratingCard, nominationCard: nominationCard };
 })();
