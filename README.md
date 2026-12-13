@@ -2,7 +2,7 @@
 
 **A citizens' food-safety movement for India.** Take the pledge, rate the kitchens near you on a live map, and build a public, community-powered record of who's safe to eat from — with an administrator's all-India national view.
 
-> Independent concept / citizens' initiative. Not affiliated with, endorsed by, or connected to Tukaram Mundhe, the FSSAI, any government body, or any delivery platform. His name is referenced only as a widely-recognised example of strict public-service enforcement.
+> Independent concept / citizens' initiative. Not affiliated with, endorsed by, or connected to the FSSAI, any government body, or any delivery platform.
 
 ---
 

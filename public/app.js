@@ -205,7 +205,7 @@
   var MH_CITIES = ['mumbai', 'pune', 'nagpur', 'nashik', 'nashik road', 'thane', 'navi mumbai', 'aurangabad', 'chhatrapati sambhajinagar', 'sambhajinagar', 'solapur', 'kolhapur', 'amravati', 'nanded', 'sangli', 'jalgaon', 'akola', 'latur', 'dhule', 'ahmednagar', 'chandrapur'];
   function officialLinks(city) {
     var isMH = city && MH_CITIES.indexOf(String(city).trim().toLowerCase()) >= 0;
-    var mh = { name: 'Maharashtra FDA complaint portal', desc: 'The AI complaint portal launched by FDA Commissioner Tukaram Mundhe — report food adulteration and unsafe food, and track your complaint.', url: 'https://complaints.mahafda.in' };
+    var mh = { name: 'Maharashtra FDA complaint portal', desc: 'AI complaint portal run by the Maharashtra FDA. Report food adulteration and unsafe food, and track your complaint.', url: 'https://complaints.mahafda.in' };
     var fssai = { name: 'FSSAI Food Safety Connect', desc: "India's national food-safety regulator. Report unhygienic kitchens, adulteration, restaurants and delivery apps — with photos.", url: 'https://foscos.fssai.gov.in/consumergrievance/' };
     return isMH ? [mh, fssai] : [fssai, mh];
   }
