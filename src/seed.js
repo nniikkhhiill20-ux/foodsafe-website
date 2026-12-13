@@ -77,12 +77,12 @@ const TIER = {
   'D':  { avg: 1.9, nMin: 6,  nMax: 14, pos: 0.12 },
 };
 
-const POS = ['Kitchen looked spotless when I picked up.', 'Fresh and hot every single time.', 'Great packaging, properly sealed.', 'Been ordering here for years, never an issue.', 'You can taste how fresh it is.', 'Clean counter, staff wore gloves.', 'Reliable and consistent quality.'];
+const POS = ['Tables and plates were spotless.', 'Fresh and hot every single time.', 'Great packaging, properly sealed.', 'Been ordering here for years, never an issue.', 'You can taste how fresh it is.', 'Clean counter, staff wore gloves.', 'Reliable and consistent quality.'];
 const MID = ['Decent, but quality varies day to day.', 'Fine most days, nothing to complain about.', 'Packaging good, food a bit average.', 'Hit or miss depending on the item.', 'Tasty but slightly oily for me.'];
-const NEG = ['Food tasted stale this time.', 'Saw hygiene issues near the prep area.', 'Oil smelled reused.', 'Had a stomach upset after ordering.', 'Spotted pests near the storage.', "Won't be ordering again."];
+const NEG = ['Food tasted stale this time.', 'Tables were sticky and the plates looked unwashed.', 'Food was lukewarm and tasted old.', 'Had a stomach upset after ordering.', 'Saw a cockroach near our table.', "Won't be ordering again."];
 
-const POS_FLAGS = ['Clean kitchen', 'Fresh food', 'Great packaging'];
-const NEG_FLAGS = ['Reused oil', 'Stale / spoiled', 'Pest seen', 'Overpriced'];
+const POS_FLAGS = ['Clean tables & cutlery', 'Clean washroom', 'Staff wore gloves & caps', 'Served hot & fresh', 'Sealed, clean packaging'];
+const NEG_FLAGS = ['Dirty tables or plates', 'Dirty washroom', 'Food handled bare-handed', 'Tasted stale or off', 'Felt unwell after eating', 'Pests in dining area'];
 const AUTHORS = ['Priya S.', 'Arjun M.', 'Neha R.', 'Sam K.', 'Rahul D.', 'Meera P.', 'Kavya N.', 'Dev T.', 'Isha V.', 'Rohit G.', 'Tara B.', 'Vikram J.', 'Sana M.', 'Karan S.', 'Zoya H.', 'Nikhil P.', 'Ria S.', 'Amit K.', 'Anonymous'];
 
 function rand(a, b) { return a + Math.random() * (b - a); }

@@ -118,6 +118,26 @@ CREATE TABLE IF NOT EXISTS audits (
 );
 ALTER TABLE audits ADD COLUMN IF NOT EXISTS prior_audit JSONB NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS idx_audits_created ON audits (created_at);
+
+-- Diner tags were rewritten (Dec 2026) around what a diner can see. The
+-- illustrative launch data (seed restaurants) is moved to the new tags and
+-- wording; reviews from real diners keep exactly what they chose.
+UPDATE reviews v SET flags = ARRAY(
+    SELECT DISTINCT CASE f WHEN 'Clean kitchen' THEN 'Clean tables & cutlery' WHEN 'Fresh food' THEN 'Served hot & fresh'
+      WHEN 'Great packaging' THEN 'Sealed, clean packaging' WHEN 'Stale / spoiled' THEN 'Tasted stale or off'
+      WHEN 'Pest seen' THEN 'Pests in dining area' WHEN 'Reused oil' THEN 'Tasted stale or off' ELSE f END
+    FROM unnest(v.flags) f WHERE f <> 'Overpriced')
+  FROM restaurants r
+  WHERE r.id = v.restaurant_id AND r.source = 'seed'
+    AND v.flags && ARRAY['Clean kitchen','Fresh food','Great packaging','Reused oil','Stale / spoiled','Pest seen','Overpriced']::text[];
+UPDATE reviews v SET comment = CASE v.comment
+    WHEN 'Kitchen looked spotless when I picked up.' THEN 'Tables and plates were spotless.'
+    WHEN 'Saw hygiene issues near the prep area.' THEN 'Tables were sticky and the plates looked unwashed.'
+    WHEN 'Oil smelled reused.' THEN 'Food was lukewarm and tasted old.'
+    WHEN 'Spotted pests near the storage.' THEN 'Saw a cockroach near our table.' END
+  FROM restaurants r
+  WHERE r.id = v.restaurant_id AND r.source = 'seed'
+    AND v.comment IN ('Kitchen looked spotless when I picked up.', 'Saw hygiene issues near the prep area.', 'Oil smelled reused.', 'Spotted pests near the storage.');
 `;
 
 async function ensureSchema() {
