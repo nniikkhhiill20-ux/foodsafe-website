@@ -379,7 +379,9 @@
   // ===================== QR TRUST BADGE =====================
   var badgeTarget = null;
   function gradeColor(g) { return COLORS[g] || COLORS.none; }
-  function badgeURL(id) { return location.origin + '/r/' + id; }
+  var SITE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://www.food-safe.in';
+  var SITE_HOST = SITE.replace(/^https?:\/\//, '');
+  function badgeURL(id) { return SITE + '/r/' + id; }
 
   function qrRects(text, x0, y0, size) {
     if (!window.qrcode) return '';
@@ -405,7 +407,7 @@
       '<text x="190" y="200" fill="#EAF1F3" font-size="16">' + esc(reviews) + '</text>' +
       '<rect x="190" y="218" width="190" height="30" rx="15" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.3)"/>' +
       '<text x="285" y="238" text-anchor="middle" fill="#EAF1F3" font-size="13" font-weight="600">Community-graded</text>' +
-      '<text x="40" y="318" fill="#9DB6C0" font-size="14">Scan for the live record · ' + esc(location.host + '/r/' + o.id) + '</text>' +
+      '<text x="40" y="318" fill="#9DB6C0" font-size="14">Scan for the live record · ' + esc(SITE_HOST + '/r/' + o.id) + '</text>' +
       qrRects(url, 420, 92, 180) +
       '</svg>';
   }
@@ -424,7 +426,7 @@
       '<circle cx="400" cy="912" r="62" fill="' + col + '" stroke="rgba(255,255,255,.55)" stroke-width="5"/>' +
       '<text x="400" y="938" text-anchor="middle" fill="#fff" font-size="70" font-family="Anton, Impact, sans-serif">' + esc(g) + '</text>' +
       '<text x="400" y="1022" text-anchor="middle" fill="#EAF1F3" font-size="28" font-weight="700">Scan to see our hygiene grade, or rate us</text>' +
-      '<text x="400" y="1062" text-anchor="middle" fill="#9DB6C0" font-size="20">' + esc(location.host + '/r/' + o.id) + '</text>' +
+      '<text x="400" y="1062" text-anchor="middle" fill="#9DB6C0" font-size="20">' + esc(SITE_HOST + '/r/' + o.id) + '</text>' +
       '</svg>';
   }
   // Square post for Instagram / WhatsApp status.
@@ -445,7 +447,7 @@
       qrRects(url, 690, 560, 290) +
       '<rect x="0" y="900" width="1080" height="180" fill="#D63F1E"/>' +
       '<text x="100" y="985" fill="#fff" font-size="54" font-family="Anton, Impact, sans-serif" textLength="880" lengthAdjust="spacingAndGlyphs">CHECK OUR RECORD ON FOODSAFE PRO</text>' +
-      '<text x="100" y="1036" fill="#fff" font-size="28">' + esc(location.host + '/r/' + o.id) + '</text>' +
+      '<text x="100" y="1036" fill="#fff" font-size="28">' + esc(SITE_HOST + '/r/' + o.id) + '</text>' +
       '</svg>';
   }
   function savePNG(svg, w, h, label) {

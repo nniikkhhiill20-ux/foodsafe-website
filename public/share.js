@@ -3,6 +3,9 @@
 // page and on public kitchen pages (/r/:id). WhatsApp first: it's how most
 // people in India share links.
 (function () {
+  // Links people share always point at the public domain (local testing keeps its own address).
+  var SITE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://www.food-safe.in';
+  var SITE_HOST = SITE.replace(/^https?:\/\//, '');
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
   function clientId() {
     var c; try { c = localStorage.getItem('foodsafe_client_id'); } catch (e) {}
@@ -12,7 +15,7 @@
     }
     return c;
   }
-  function pageURL(id) { return location.origin + '/r/' + id; }
+  function pageURL(id) { return SITE + '/r/' + id; }
   function waLink(text) { return 'https://wa.me/?text=' + encodeURIComponent(text); }
   function toast(m) {
     var t = document.getElementById('toast'); if (!t) return;
@@ -53,7 +56,7 @@
     });
     c.fillStyle = '#D63F1E'; c.fillRect(0, H - 230, W, 230);
     c.fillStyle = '#FFFFFF'; c.font = '64px ' + disp; c.fillText('RATE THE PLACES YOU EAT', 96, H - 128);
-    c.font = '500 34px ' + sans; c.fillText(location.host + '/r/' + r.id, 96, H - 70);
+    c.font = '500 34px ' + sans; c.fillText(SITE_HOST + '/r/' + r.id, 96, H - 70);
     return cv;
   }
   function cardBlob(r) { return new Promise(function (res) { ratingCard(r).toBlob(function (b) { res(b); }, 'image/png'); }); }

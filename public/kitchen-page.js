@@ -24,7 +24,7 @@
       '</div>';
     if (window.FSShare) {
       document.getElementById('kNom').appendChild(FSShare.nominateBox({ id: o.id, name: o.name, city: o.city, nominations: o.nominations || 0 }));
-      document.getElementById('kWa').href = FSShare.waLink((has ? o.name + ' has a ' + o.grade + ' hygiene grade from diners' : 'Nobody has rated the hygiene at ' + o.name + ' yet') + ' on FoodSafe Pro. See it or rate it: ' + location.origin + '/r/' + o.id);
+      document.getElementById('kWa').href = FSShare.waLink((has ? o.name + ' has a ' + o.grade + ' hygiene grade from diners' : 'Nobody has rated the hygiene at ' + o.name + ' yet') + ' on FoodSafe Pro. See it or rate it: ' + (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://www.food-safe.in') + '/r/' + o.id);
     } else document.getElementById('kWa').remove();
   }).catch(function () { card.innerHTML = '<div class="rev-empty"><div class="big">Not found</div><div>This kitchen is not on the register.</div></div>'; });
 })();
