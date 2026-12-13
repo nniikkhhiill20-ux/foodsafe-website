@@ -552,3 +552,15 @@ button.lk-row{width:100%;font:inherit;text-align:left;cursor:pointer}
 .ph-badge small{color:var(--on-navy-muted);font-size:10.5px}
 .mock-cta{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:30px}
 .mock-cta span{color:var(--muted);font-size:13px}
+
+/* ---------- Sharing and audit nominations ---------- */
+.btn-wa{background:#25D366;color:#0b2e17;border-color:#25D366}
+.btn-wa:hover{background:#1ebe5b;color:#0b2e17}
+.sharebtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.sharebox{background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.45);border-radius:12px;padding:14px;margin-bottom:14px}
+.sharebox small{color:var(--muted);font-size:12px}
+.nombox{border:1px dashed var(--gold);border-radius:12px;padding:14px;margin:14px 0;background:rgba(232,162,0,.07)}
+.nombox p{margin:6px 0 10px;font-size:14px;color:var(--muted)}
+.nomcount{display:flex;align-items:baseline;gap:8px}
+.nomcount b{font:34px var(--f-display);color:var(--ink);line-height:1}
+.nomcount span{font-weight:600}

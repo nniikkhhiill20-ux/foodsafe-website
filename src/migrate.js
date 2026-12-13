@@ -69,6 +69,17 @@ CREATE TABLE IF NOT EXISTS leads (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- "Get this kitchen verified" nominations from diners: one per visitor per
+-- kitchen. Each one is also emailed to the founder as a sales lead.
+CREATE TABLE IF NOT EXISTS nominations (
+  id            SERIAL PRIMARY KEY,
+  restaurant_id INT NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  ip_hash       TEXT NOT NULL DEFAULT '',
+  client_id     TEXT NOT NULL DEFAULT '',
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS nominations_once ON nominations (restaurant_id, ip_hash);
+
 -- Self-audit evidence photos. Saved when uploaded, grouped by the browser's
 -- draft id; linked to an audit when the owner generates the report.
 CREATE TABLE IF NOT EXISTS audit_photos (

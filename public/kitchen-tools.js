@@ -410,6 +410,56 @@
       '</svg>';
   }
 
+  // Printable window sticker (portrait) for the door or counter.
+  function stickerSVG(o) {
+    var g = o.grade || '?', col = o.grade ? gradeColor(o.grade) : COLORS.none, url = badgeURL(o.id);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1120" width="800" height="1120" font-family="IBM Plex Sans, Segoe UI, Arial, sans-serif">' +
+      '<rect width="800" height="1120" rx="36" fill="#0F212C"/>' +
+      '<rect x="18" y="18" width="764" height="1084" rx="26" fill="none" stroke="#E8A200" stroke-width="5"/>' +
+      '<text x="400" y="104" text-anchor="middle" fill="#E8A200" font-size="26" font-weight="700" letter-spacing="5">FOODSAFE PRO</text>' +
+      '<text x="400" y="196" text-anchor="middle" fill="#fff" font-size="74" font-family="Anton, Impact, sans-serif">HOW CLEAN IS</text>' +
+      '<text x="400" y="276" text-anchor="middle" fill="#fff" font-size="74" font-family="Anton, Impact, sans-serif">OUR KITCHEN?</text>' +
+      '<text x="400" y="326" text-anchor="middle" fill="#9DB6C0" font-size="24">' + esc(trunc(o.name, 34)) + '</text>' +
+      qrRects(url, 170, 360, 460) +
+      '<circle cx="400" cy="912" r="62" fill="' + col + '" stroke="rgba(255,255,255,.55)" stroke-width="5"/>' +
+      '<text x="400" y="938" text-anchor="middle" fill="#fff" font-size="70" font-family="Anton, Impact, sans-serif">' + esc(g) + '</text>' +
+      '<text x="400" y="1022" text-anchor="middle" fill="#EAF1F3" font-size="28" font-weight="700">Scan to see our hygiene grade, or rate us</text>' +
+      '<text x="400" y="1062" text-anchor="middle" fill="#9DB6C0" font-size="20">' + esc(location.host + '/r/' + o.id) + '</text>' +
+      '</svg>';
+  }
+  // Square post for Instagram / WhatsApp status.
+  function instaSVG(o) {
+    var g = o.grade || '?', col = o.grade ? gradeColor(o.grade) : COLORS.none, url = badgeURL(o.id);
+    var sub = o.reviewCount ? o.reviewCount.toLocaleString('en-IN') + ' diner review' + (o.reviewCount === 1 ? '' : 's') : 'Be the first to rate us';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080" font-family="IBM Plex Sans, Segoe UI, Arial, sans-serif">' +
+      '<rect width="1080" height="1080" fill="#0F212C"/>' +
+      '<rect x="40" y="40" width="1000" height="1000" rx="30" fill="none" stroke="#E8A200" stroke-width="6"/>' +
+      '<text x="100" y="150" fill="#E8A200" font-size="32" font-weight="700" letter-spacing="6">FOODSAFE PRO</text>' +
+      '<text x="100" y="290" fill="#fff" font-size="110" font-family="Anton, Impact, sans-serif" textLength="700" lengthAdjust="spacingAndGlyphs">NOTHING TO</text>' +
+      '<text x="100" y="410" fill="#fff" font-size="110" font-family="Anton, Impact, sans-serif">HIDE.</text>' +
+      '<text x="100" y="480" fill="#9DB6C0" font-size="34">' + esc(trunc(o.name, 38)) + (o.city ? ' · ' + esc(trunc(o.city, 18)) : '') + '</text>' +
+      '<circle cx="190" cy="660" r="90" fill="' + col + '" stroke="rgba(255,255,255,.55)" stroke-width="6"/>' +
+      '<text x="190" y="696" text-anchor="middle" fill="#fff" font-size="100" font-family="Anton, Impact, sans-serif">' + esc(g) + '</text>' +
+      '<text x="310" y="645" fill="#EAF1F3" font-size="36" font-weight="700">Diner hygiene grade</text>' +
+      '<text x="310" y="692" fill="#9DB6C0" font-size="30">' + esc(sub) + '</text>' +
+      qrRects(url, 690, 560, 290) +
+      '<rect x="0" y="900" width="1080" height="180" fill="#D63F1E"/>' +
+      '<text x="100" y="985" fill="#fff" font-size="54" font-family="Anton, Impact, sans-serif" textLength="880" lengthAdjust="spacingAndGlyphs">CHECK OUR RECORD ON FOODSAFE PRO</text>' +
+      '<text x="100" y="1036" fill="#fff" font-size="28">' + esc(location.host + '/r/' + o.id) + '</text>' +
+      '</svg>';
+  }
+  function savePNG(svg, w, h, label) {
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      var a = document.createElement('a'); a.download = 'FoodSafePro-' + label + '-' + String(badgeTarget.name).replace(/[^A-Za-z0-9]+/g, '-') + '.png';
+      a.href = cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+    };
+    img.onerror = function () { say('Could not render the image.'); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
   function showBadge(o) {
     if (!o || !o.id) return;
     badgeTarget = o;
@@ -438,17 +488,12 @@
     if ($('bUseMap')) document.addEventListener('fs:selected', function (e) { var o = e.detail; $('bUseMap').hidden = !(o && o.id); });
     if ($('bUseMap')) $('bUseMap').onclick = function () { var o = window.FS_selected; if (o && o.id) { bSearch.value = o.name; showBadge(o); } };
     $('bCopy').onclick = function () { if (!badgeTarget) return; var u = badgeURL(badgeTarget.id); if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { say('Link copied.'); }, function () { say(u); }); else say(u); };
-    $('bDownload').onclick = function () {
+    $('bDownload').onclick = function () { if (badgeTarget) savePNG(badgeSVG(badgeTarget), 1280, 720, 'badge'); };
+    if ($('bSticker')) $('bSticker').onclick = function () { if (badgeTarget) savePNG(stickerSVG(badgeTarget), 1600, 2240, 'window-sticker'); };
+    if ($('bInsta')) $('bInsta').onclick = function () { if (badgeTarget) savePNG(instaSVG(badgeTarget), 1080, 1080, 'instagram'); };
+    if ($('bWa')) $('bWa').onclick = function () {
       if (!badgeTarget) return;
-      var svg = badgeSVG(badgeTarget), img = new Image();
-      img.onload = function () {
-        var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
-        cv.getContext('2d').drawImage(img, 0, 0, 1280, 720);
-        var a = document.createElement('a'); a.download = 'FoodSafePro-badge-' + String(badgeTarget.name).replace(/[^A-Za-z0-9]+/g, '-') + '.png';
-        a.href = cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
-      };
-      img.onerror = function () { say('Could not render the badge image.'); };
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      window.open('https://wa.me/?text=' + encodeURIComponent('See how clean our kitchen is, or rate us, on FoodSafe Pro: ' + badgeURL(badgeTarget.id)), '_blank', 'noopener');
     };
   }
 

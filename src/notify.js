@@ -40,4 +40,22 @@ async function notifyLead(lead) {
   } catch (e) { console.error('[notify] email failed:', e.message); }
 }
 
-module.exports = { notifyLead };
+// Generic sender used for other alerts (e.g. audit nominations).
+async function sendAlert(subject, text) {
+  const key = process.env.RESEND_API_KEY, to = process.env.LEAD_NOTIFY_EMAIL;
+  if (!key || !to) { console.warn('[notify] email off: ' + (!key ? 'RESEND_API_KEY' : 'LEAD_NOTIFY_EMAIL') + ' is not set on this service'); return; }
+  const from = process.env.LEAD_FROM_EMAIL || 'FoodSafe Pro <onboarding@resend.dev>';
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: to.split(',').map((s) => s.trim()).filter(Boolean), subject, text }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const body = (await r.text()).slice(0, 300);
+    if (!r.ok) console.error('[notify] Resend error', r.status, body);
+    else console.log('[notify] alert email accepted by Resend', body);
+  } catch (e) { console.error('[notify] email failed:', e.message); }
+}
+
+module.exports = { notifyLead, sendAlert };
