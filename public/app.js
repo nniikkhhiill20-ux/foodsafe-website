@@ -307,7 +307,7 @@
     'political', 'administrative_area_level_1', 'administrative_area_level_2', 'administrative_area_level_3',
     'postal_code', 'country', 'colloquial_area', 'natural_feature', 'geocode'];
   var GFOOD = ['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'meal_delivery', 'food', 'fast_food_restaurant', 'coffee_shop', 'food_court'];
-  var gSession = null;
+  var gSession = null, gSearchOff = false;
   async function googleSuggest(q) {
     var P = await map.places();
     if (!gSession) gSession = new P.AutocompleteSessionToken();
@@ -352,13 +352,18 @@
   searchBox.addEventListener('input', function () {
     var q = searchBox.value.trim();
     clearTimeout(searchT);
-    if (q.length < 3 && map.engine === 'google') { searchResults.hidden = true; return; }
+    if (q.length < 3 && map.engine === 'google' && !gSearchOff) { searchResults.hidden = true; return; }
     if (q.length < 2) { searchResults.hidden = true; return; }
     searchT = setTimeout(async function () {
-      try {
-        if (map.engine === 'google') { await googleSuggest(q); return; }
-        var c = map.getCenter(); var d = await api('/api/geocode?q=' + encodeURIComponent(q) + '&lat=' + c.lat + '&lng=' + c.lng); renderSearchResults(d.results || []);
+      if (map.engine === 'google' && !gSearchOff) {
+        try { await googleSuggest(q); return; }
+        catch (e) {
+          // Google search refused (API not enabled, quota, key limits): use the free search for this visit.
+          gSearchOff = true;
+          if (window.console) console.warn('[search] Google Places failed, using OpenStreetMap search:', e && e.message);
+        }
       }
+      try { var c = map.getCenter(); var d = await api('/api/geocode?q=' + encodeURIComponent(q) + '&lat=' + c.lat + '&lng=' + c.lng); renderSearchResults(d.results || []); }
       catch (e) { /* silent */ }
     }, map.engine === 'google' ? 400 : 350);
   });
