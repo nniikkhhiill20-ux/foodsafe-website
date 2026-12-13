@@ -22,6 +22,11 @@ app.set('trust proxy', 1); // Railway sits behind a proxy
 const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://www.food-safe.in').replace(/\/+$/, '');
 const PUBLIC_HOST = PUBLIC_URL.replace(/^https?:\/\//, '');
 const OLD_HOSTS = ['foodsafe-website-production.up.railway.app', 'food-safe.in'];
+// Map place ids: OpenStreetMap (node/123) or Google Places (g/<placeId>).
+const PLACE_REF = /^((node|way|relation)\/\d{1,20}|g\/[A-Za-z0-9_-]{10,200})$/;
+// Digits for a wa.me link from an international number like "+91 98765 43210".
+const waDigits = (p) => { const d = String(p || '').replace(/\D/g, ''); return /^\+/.test(String(p || '').trim()) && d.length >= 10 && d.length <= 15 ? d : ''; };
+const GOOGLE_MAPS_API_KEY = (process.env.GOOGLE_MAPS_API_KEY || '').trim();
 app.use((req, res, next) => {
   const host = String(req.get('host') || '').toLowerCase();
   if (req.path === '/healthz' || host === PUBLIC_HOST || !OLD_HOSTS.includes(host)) return next();
@@ -31,18 +36,22 @@ app.use((req, res, next) => {
 
 
 // ---- security + basics ----
+// Hosts Google Maps JS loads tiles, fonts and data from (Google's CSP guide).
+const GMAPS = ['https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com', 'https://*.ggpht.com', 'https://*.googleusercontent.com'];
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
       // No inline scripts: blocks most injected-script (XSS) attacks.
-      scriptSrc: ["'self'", 'https://unpkg.com'],
+      // Google Maps JS + Places (diners map, when GOOGLE_MAPS_API_KEY is set).
+      scriptSrc: ["'self'", 'https://unpkg.com', ...GMAPS],
       styleSrc: ["'self'", 'https://unpkg.com', 'https://fonts.googleapis.com', "'unsafe-inline'"],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      // Basemap: OpenFreeMap vector tiles (MapLibre GL).
+      // Basemap: Google Maps if keyed, else OpenFreeMap vector tiles (MapLibre GL).
       // OSM's own tile servers are not used: their policy blocks embedding them in apps.
-      imgSrc: ["'self'", 'data:', 'blob:', 'https://unpkg.com', 'https://tiles.openfreemap.org'],
-      connectSrc: ["'self'", 'https://tiles.openfreemap.org'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://unpkg.com', 'https://tiles.openfreemap.org', ...GMAPS],
+      connectSrc: ["'self'", 'https://tiles.openfreemap.org', ...GMAPS, 'data:', 'blob:'],
+      frameSrc: ['https://*.google.com'],
       workerSrc: ["'self'", 'blob:'],
       childSrc: ["'self'", 'blob:'],
       formAction: ["'self'"],
@@ -125,15 +134,17 @@ app.get('/api/restaurants/:id', async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!isFinite(id)) return res.status(400).json({ error: 'bad id' });
   try {
-    const r = await query('SELECT id,name,cuisine,address,city,lat,lng,source,fssai FROM restaurants WHERE id=$1 AND status=$2', [id, 'live']);
+    const r = await query('SELECT id,name,cuisine,address,city,lat,lng,source,fssai,phone FROM restaurants WHERE id=$1 AND status=$2', [id, 'live']);
     if (!r.rows.length) return res.status(404).json({ error: 'not found' });
     const agg = await query("SELECT COUNT(*)::int cnt, COALESCE(AVG(stars),0)::float avg FROM reviews WHERE restaurant_id=$1 AND status='live'", [id]);
     const recent = await query("SELECT id, stars, comment, flags, author, created_at FROM reviews WHERE restaurant_id=$1 AND status='live' ORDER BY created_at DESC LIMIT 8", [id]);
     const tally = await query("SELECT f AS flag, COUNT(*)::int c FROM (SELECT unnest(flags) f FROM reviews WHERE restaurant_id=$1 AND status='live') s GROUP BY f ORDER BY c DESC LIMIT 6", [id]);
     const nom = await query('SELECT COUNT(*)::int c FROM nominations WHERE restaurant_id=$1', [id]);
     const avg = Number(agg.rows[0].avg) || 0;
+    const { phone, ...base } = r.rows[0];
     res.json({
-      ...r.rows[0],
+      ...base,
+      hasPhone: !!phone, waPhone: waDigits(phone),
       nominations: nom.rows[0].c,
       reviewCount: agg.rows[0].cnt, avgStars: avg,
       score: Math.round(avg * 20), grade: agg.rows[0].cnt > 0 ? GRADE(avg) : null,
@@ -377,22 +388,35 @@ app.get('/api/places/near', lookupLimiter, async (req, res) => {
 
 // Ensure an OSM place exists in our DB (so a review can attach to it).
 app.post('/api/places/ensure', writeLimiter, async (req, res) => {
-  const osmId = String(req.body.osmId || '').trim().slice(0, 40);
+  const osmId = String(req.body.osmId || '').trim().slice(0, 240);
   const name = String(req.body.name || '').trim().slice(0, 120);
   const cuisine = String(req.body.cuisine || '').trim().slice(0, 60);
   const city = String(req.body.city || '').trim().slice(0, 80);
   const lat = parseFloat(req.body.lat), lng = parseFloat(req.body.lng);
-  if (!/^(node|way|relation)\/\d+$/.test(osmId)) return res.status(400).json({ error: 'bad osmId' });
+  if (!PLACE_REF.test(osmId)) return res.status(400).json({ error: 'bad osmId' });
+  const source = osmId.startsWith('g/') ? 'google' : 'osm';
   if (name.length < 2 || !isFinite(lat) || !isFinite(lng)) return res.status(400).json({ error: 'bad place' });
   try {
     const { rows } = await query(
       `INSERT INTO restaurants (name, cuisine, city, lat, lng, source, osm_id)
-       VALUES ($1,$2,$3,$4,$5,'osm',$6)
+       VALUES ($1,$2,$3,$4,$5,$7,$6)
        ON CONFLICT (osm_id) WHERE osm_id IS NOT NULL
        DO UPDATE SET name = EXCLUDED.name
        RETURNING id`,
-      [name, cuisine, city, lat, lng, osmId]);
+      [name, cuisine, city, lat, lng, osmId, source]);
     res.json({ ok: true, id: rows[0].id });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+
+// Is this map place (OSM or Google id) already on the register? Lets search
+// open its reviews instead of a blank card.
+app.get('/api/places/ref', async (req, res) => {
+  const osmId = String(req.query.osmId || '').trim();
+  if (!PLACE_REF.test(osmId)) return res.status(400).json({ error: 'bad osmId' });
+  try {
+    const { rows } = await query("SELECT id FROM restaurants WHERE osm_id=$1 AND status='live'", [osmId]);
+    if (!rows.length) return res.status(404).json({ error: 'not found' });
+    res.json({ id: rows[0].id });
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
@@ -480,17 +504,28 @@ app.post('/api/restaurants/:id/nominate', writeLimiter, async (req, res) => {
   if (!isFinite(id)) return res.status(400).json({ error: 'bad id' });
   const clientId = String(req.body.clientId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
   try {
-    const r = await query("SELECT name, city FROM restaurants WHERE id=$1 AND status='live'", [id]);
+    const r = await query("SELECT name, city, source, phone FROM restaurants WHERE id=$1 AND status='live'", [id]);
     if (!r.rows.length) return res.status(404).json({ error: 'not found' });
+    // Google places: the diner's browser looked up the business phone/website from
+    // Google Places. Keep the first one we get, for the founder's outreach.
+    let phone = r.rows[0].phone;
+    if (r.rows[0].source === 'google' && !phone) {
+      const ph = String(req.body.phone || '').trim().slice(0, 30);
+      const web = String(req.body.website || '').trim().slice(0, 300);
+      if (/^\+?[0-9 ()-]{6,30}$/.test(ph)) {
+        phone = ph;
+        await query('UPDATE restaurants SET phone=$2, website=COALESCE(website,$3) WHERE id=$1 AND phone IS NULL', [id, ph, /^https?:\/\//i.test(web) ? web : null]);
+      }
+    }
     const ins = await query('INSERT INTO nominations (restaurant_id, ip_hash, client_id) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id', [id, clientHash(req), clientId]);
     const { rows } = await query('SELECT COUNT(*)::int c FROM nominations WHERE restaurant_id=$1', [id]);
     const count = rows[0].c;
-    res.json({ ok: true, count, already: !ins.rows.length });
+    res.json({ ok: true, count, already: !ins.rows.length, waPhone: waDigits(phone) });
     if (ins.rows.length) {
       const k = r.rows[0];
       sendAlert('Audit nomination: ' + k.name + (k.city ? ' (' + k.city + ')' : '') + ' · ' + count + ' diner' + (count === 1 ? '' : 's'),
         [count + ' diner' + (count === 1 ? ' has' : 's have') + ' now asked ' + k.name + (k.city ? ', ' + k.city : '') + ' to get a FoodSafe Pro verified audit.', '',
-          'Kitchen page: ' + PUBLIC_URL + '/r/' + id, '', 'This is a warm lead: you can contact the restaurant and tell them diners are asking.'].join('\n'));
+          'Kitchen page: ' + PUBLIC_URL + '/r/' + id, (phone ? 'Phone (from Google Maps): ' + phone : ''), '', 'This is a warm lead: you can contact the restaurant and tell them diners are asking.'].join('\n'));
     }
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
@@ -642,10 +677,19 @@ app.get('/api/admin/leads', adminAuth, async (_req, res) => {
 
 app.get('/api/admin/nominations', adminAuth, async (_req, res) => {
   try {
-    const { rows } = await query(`SELECT r.id, r.name, r.city, COUNT(n.id)::int c, MAX(n.created_at) last
+    const { rows } = await query(`SELECT r.id, r.name, r.city, r.phone, r.website, COUNT(n.id)::int c, MAX(n.created_at) last
       FROM nominations n JOIN restaurants r ON r.id=n.restaurant_id GROUP BY r.id ORDER BY c DESC, last DESC LIMIT 200`);
-    res.json({ nominations: rows.map((x) => ({ id: x.id, name: x.name, city: x.city, count: x.c, last: x.last })) });
+    res.json({ nominations: rows.map((x) => ({ id: x.id, name: x.name, city: x.city, phone: x.phone || '', waPhone: waDigits(x.phone), website: x.website || '', count: x.c, last: x.last })) });
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+
+// Browser key for Google Maps (referrer-restricted in Google Cloud, so it is
+// safe to send). An external script, because the CSP bans inline scripts.
+// Empty key = the free OpenFreeMap map is used instead.
+app.get('/maps-config.js', (_req, res) => {
+  res.set('Content-Type', 'application/javascript; charset=utf-8');
+  res.set('Cache-Control', 'no-cache');
+  res.send('window.FS_GMAPS_KEY=' + JSON.stringify(GOOGLE_MAPS_API_KEY).replace(/</g, '\\u003c') + ';\n');
 });
 
 app.get('/admin.html', (_req, res) => res.redirect('/admin'));
