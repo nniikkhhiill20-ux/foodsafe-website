@@ -148,6 +148,11 @@
     document.getElementById('submitRev').onclick = function () { submitReview(o); };
     window.FS_selected = o; // shared with the trust-badge builder
     document.dispatchEvent(new CustomEvent('fs:selected', { detail: o }));
+    if (window.FSShare) {
+      var rlEl = document.getElementById('reportLink');
+      rlEl.parentNode.insertBefore(FSShare.nominateBox({ id: o.id, name: o.name, city: o.city, nominations: o.nominations || 0,
+        ensure: async function () { var ens = await api('/api/places/ensure', { method: 'POST', body: JSON.stringify({ osmId: o.osmId, name: o.name, cuisine: o.cuisine, city: o.city, lat: o.lat, lng: o.lng }) }); o.id = ens.id; return ens.id; } }), rlEl);
+    }
     var rl = document.getElementById('reportLink');
     if (rl) rl.onclick = function (e) { e.preventDefault(); openReport(o); };
     Array.prototype.forEach.call(revCard.querySelectorAll('.reportrev'), function (el) {
@@ -203,6 +208,10 @@
       await api('/api/restaurants/' + id + '/reviews', { method: 'POST', body: JSON.stringify(body) });
       say('Review posted — thank you for keeping it honest.');
       await selectPlace({ dbId: id, osmId: o.osmId, name: o.name, cuisine: o.cuisine, city: o.city, lat: o.lat, lng: o.lng, source: o.source });
+      if (window.FSShare) {
+        var rb = revCard.querySelector('.rev-body');
+        if (rb) { var sp = FSShare.sharePanel({ id: id, name: o.name, city: o.city, stars: body.stars, flags: body.flags }); rb.insertBefore(sp, rb.firstChild); sp.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      }
       loadForView(false); loadStats(); loadMyReviews();
     } catch (e) { document.getElementById('formErr').textContent = e.message; btn.textContent = 'Post review'; btn.disabled = false; }
   }

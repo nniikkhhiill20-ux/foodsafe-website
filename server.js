@@ -1,13 +1,14 @@
 'use strict';
 require('dotenv').config();
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
 const helmet = require('helmet');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
-const { notifyLead } = require('./src/notify');
+const { notifyLead, sendAlert } = require('./src/notify');
 
 const { pool, query } = require('./src/db');
 const { ensureSchema } = require('./src/migrate');
@@ -115,9 +116,11 @@ app.get('/api/restaurants/:id', async (req, res) => {
     const agg = await query("SELECT COUNT(*)::int cnt, COALESCE(AVG(stars),0)::float avg FROM reviews WHERE restaurant_id=$1 AND status='live'", [id]);
     const recent = await query("SELECT id, stars, comment, flags, author, created_at FROM reviews WHERE restaurant_id=$1 AND status='live' ORDER BY created_at DESC LIMIT 8", [id]);
     const tally = await query("SELECT f AS flag, COUNT(*)::int c FROM (SELECT unnest(flags) f FROM reviews WHERE restaurant_id=$1 AND status='live') s GROUP BY f ORDER BY c DESC LIMIT 6", [id]);
+    const nom = await query('SELECT COUNT(*)::int c FROM nominations WHERE restaurant_id=$1', [id]);
     const avg = Number(agg.rows[0].avg) || 0;
     res.json({
       ...r.rows[0],
+      nominations: nom.rows[0].c,
       reviewCount: agg.rows[0].cnt, avgStars: avg,
       score: Math.round(avg * 20), grade: agg.rows[0].cnt > 0 ? GRADE(avg) : null,
       flags: tally.rows,
@@ -456,10 +459,46 @@ app.post('/api/leads', leadLimiter, async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
+// A diner asks this kitchen to get a FoodSafe Pro verified audit.
+// One per visitor per kitchen; every new one is emailed as a sales lead.
+app.post('/api/restaurants/:id/nominate', writeLimiter, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!isFinite(id)) return res.status(400).json({ error: 'bad id' });
+  const clientId = String(req.body.clientId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  try {
+    const r = await query("SELECT name, city FROM restaurants WHERE id=$1 AND status='live'", [id]);
+    if (!r.rows.length) return res.status(404).json({ error: 'not found' });
+    const ins = await query('INSERT INTO nominations (restaurant_id, ip_hash, client_id) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id', [id, clientHash(req), clientId]);
+    const { rows } = await query('SELECT COUNT(*)::int c FROM nominations WHERE restaurant_id=$1', [id]);
+    const count = rows[0].c;
+    res.json({ ok: true, count, already: !ins.rows.length });
+    if (ins.rows.length) {
+      const k = r.rows[0];
+      sendAlert('Audit nomination: ' + k.name + (k.city ? ' (' + k.city + ')' : '') + ' · ' + count + ' diner' + (count === 1 ? '' : 's'),
+        [count + ' diner' + (count === 1 ? ' has' : 's have') + ' now asked ' + k.name + (k.city ? ', ' + k.city : '') + ' to get a FoodSafe Pro verified audit.', '',
+          'Kitchen page: ' + req.protocol + '://' + req.get('host') + '/r/' + id, '', 'This is a warm lead: you can contact the restaurant and tell them diners are asking.'].join('\n'));
+    }
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+
 // Public trust page for one kitchen — the page a badge's QR code opens.
 app.get('/r/:id', (req, res) => {
   if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).send('Not found');
-  res.sendFile(path.join(__dirname, 'public', 'kitchen.html'));
+  // Fill in the link-preview tags (WhatsApp, Instagram, X) with this kitchen's name and grade.
+  const page = path.join(__dirname, 'public', 'kitchen.html');
+  query("SELECT r.name, r.city, COUNT(v.id)::int cnt, COALESCE(AVG(v.stars),0)::float avg FROM restaurants r LEFT JOIN reviews v ON v.restaurant_id=r.id AND v.status='live' WHERE r.id=$1 AND r.status='live' GROUP BY r.id", [parseInt(req.params.id, 10)])
+    .then(({ rows }) => {
+      if (!rows.length) return res.sendFile(page);
+      const k = rows[0], e = (x) => String(x).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const title = k.name + (k.city ? ', ' + k.city : '') + ' · FoodSafe Pro';
+      const desc = k.cnt ? 'Diner hygiene grade ' + GRADE(k.avg) + ' from ' + k.cnt + ' review' + (k.cnt === 1 ? '' : 's') + '. See the record, or rate it yourself.' : 'No hygiene ratings yet. Be the first to rate this kitchen on FoodSafe Pro.';
+      const tags = '<meta property="og:title" content="' + e(title) + '">\n<meta property="og:description" content="' + e(desc) + '">\n<meta property="og:type" content="website">\n';
+      fs.readFile(page, 'utf8', (err, html) => {
+        if (err) return res.sendFile(page);
+        res.type('html').send(html.replace(/<meta name="description"[^>]*>/, '<meta name="description" content="' + e(desc) + '">').replace('<title>', '<title>' + e(k.name) + ' · ').replace('</head>', tags + '</head>'));
+      });
+    })
+    .catch(() => res.sendFile(page));
 });
 
 // =====================  ADMIN  =====================
@@ -584,6 +623,14 @@ app.get('/api/admin/leads', adminAuth, async (_req, res) => {
   try {
     const { rows } = await query('SELECT id, name, outlet, city, contact, outlets, plan, created_at FROM leads ORDER BY created_at DESC LIMIT 200');
     res.json({ leads: rows.map((x) => ({ id: x.id, name: x.name, outlet: x.outlet, city: x.city, contact: x.contact, outlets: x.outlets, plan: x.plan, createdAt: x.created_at })) });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+
+app.get('/api/admin/nominations', adminAuth, async (_req, res) => {
+  try {
+    const { rows } = await query(`SELECT r.id, r.name, r.city, COUNT(n.id)::int c, MAX(n.created_at) last
+      FROM nominations n JOIN restaurants r ON r.id=n.restaurant_id GROUP BY r.id ORDER BY c DESC, last DESC LIMIT 200`);
+    res.json({ nominations: rows.map((x) => ({ id: x.id, name: x.name, city: x.city, count: x.c, last: x.last })) });
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 

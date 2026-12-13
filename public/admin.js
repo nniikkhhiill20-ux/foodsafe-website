@@ -102,6 +102,20 @@
     } catch (e) { el.innerHTML = '<div class="modrow"><span class="modcmt">Could not load reports.</span></div>'; }
   })();
 
+  // ---- audit nominations ----
+  (async function loadNoms() {
+    var el = document.getElementById('nomRows'); if (!el) return;
+    try {
+      var r = await fetch('/api/admin/nominations', { headers: { 'Accept': 'application/json' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var list = (await r.json()).nominations || [];
+      el.innerHTML = list.length ? list.map(function (n) {
+        return '<div class="modrow"><div class="modmain"><b>' + esc(n.name) + '</b> <span class="r">' + esc(n.city || '') + ' · ' + esc(n.count) + ' diner' + (n.count == 1 ? '' : 's') + ' asking</span>' +
+          '<div class="modcmt">Last asked ' + new Date(n.last).toLocaleString('en-IN') + ' · <a href="/r/' + encodeURIComponent(n.id) + '" target="_blank" rel="noopener">kitchen page</a></div></div></div>';
+      }).join('') : '<div class="modrow"><span class="modcmt">No nominations yet.</span></div>';
+    } catch (e) { el.innerHTML = '<div class="modrow"><span class="modcmt">Could not load nominations.</span></div>'; }
+  })();
+
   // ---- early-access leads ----
   (async function loadLeads() {
     var el = document.getElementById('leadRows'); if (!el) return;
