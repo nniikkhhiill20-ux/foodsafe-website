@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FoodSafe Pro — Grade Before You Eat</title>
-<meta name="description" content="A citizens' food-safety movement for India. Take the pledge, then self-audit your kitchen or look up and review restaurants near you.">
+<meta name="description" content="India's community food-safety record. Rate the hygiene of the places you eat at, and ask kitchens to get verified.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230F212C'/%3E%3Cpath d='M33 52l11 11 22-26' fill='none' stroke='%23E8A200' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,27 +23,26 @@
     <div class="nav-links">
       <a href="/kitchens">For restaurants</a>
       <a href="/diners">For diners</a>
-      <a href="/#pledge">The pledge</a>
     </div>
-    <a href="/#pledge" class="btn btn-stamp">Take the pledge</a>
+    <a href="/diners#rate" class="btn btn-stamp">Rate a place</a>
   </div>
 </nav>
 
 <header class="hero" id="top">
   <div class="wrap hero-grid">
     <div>
-      <div class="kicker">A citizens' food-safety movement</div>
+      <div class="kicker">India's community food-safety record</div>
       <h1>Know the<br>grade before<br>you <span class="hl">eat.</span></h1>
-      <p class="lede">Diners and kitchens, building one public, honest record of who's safe to eat from. It starts with a promise.</p>
-      <div class="community" aria-label="The community so far">
-        <div><b id="cPledges">—</b><span>pledges</span></div>
-        <div><b id="cReviews">—</b><span>reviews</span></div>
-        <div><b id="cOutlets">—</b><span>kitchens</span></div>
+      <p class="lede">Rate the places you eat at: the tables, the washroom, the food, how you felt after. Every rating is evidence, and kitchens can see it.</p>
+      <div class="community" aria-label="The record so far">
+        <div><b id="cReviews">—</b><span>diner ratings</span></div>
+        <div><b id="cAsked">—</b><span>kitchens asked to get verified</span></div>
+        <div><b id="cOutlets">—</b><span>kitchens on the record</span></div>
         <div><b id="cCities">—</b><span>cities</span></div>
       </div>
       <div class="cta-row">
-        <a href="#pledge" class="btn btn-gold btn-lg">Take the pledge</a>
-        <a href="#start" class="btn btn-ghost btn-lg" style="color:var(--on-navy);border-color:rgba(255,255,255,.5)">Get started</a>
+        <a href="/diners#rate" class="btn btn-gold btn-lg">Rate a place you ate at</a>
+        <a href="#kitchens" class="btn btn-ghost btn-lg" style="color:var(--on-navy);border-color:rgba(255,255,255,.5)">I run a restaurant</a>
       </div>
     </div>
     <div class="hero-art">
@@ -64,53 +63,33 @@
   </div>
 </header>
 
-<section class="pledge" id="pledge">
-  <svg class="sealbg" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="#fff" stroke-width="3"/><circle cx="100" cy="100" r="72" fill="none" stroke="#fff" stroke-width="8"/></svg>
-  <div class="wrap pledge-in">
-    <div class="kicker" style="color:var(--gold)">Take the pledge</div>
-    <h2>I will <span class="hl">check the grade</span> before I order.</h2>
-    <p>Every movement starts with a promise. Add yours: pledge to check the grade, rate the places you eat, and hold kitchens to a standard. Then send it to three people — that's how this spreads.</p>
-    <div class="pledge-box">
-      <div class="pledge-count" id="pledgeCount">—</div>
-      <div class="pledge-count-lbl">citizens have pledged</div>
-      <div id="pledgeState" style="margin-top:20px">
-        <div class="pledge-form">
-          <input type="text" id="pledgeName" maxlength="60" autocomplete="name" placeholder="Your name">
-          <button class="btn btn-gold btn-lg" id="pledgeBtn" style="font-size:18px;padding:15px 30px">I take the pledge</button>
-        </div>
-        <div class="formerr" id="pledgeErr" style="color:#ffd27a;justify-content:center;text-align:center"></div>
-      </div>
-      <div class="goal">
-        Goal: <b style="color:var(--gold)">1,00,000</b> citizens demanding visible grades
-        <div class="goalbar"><i id="goalFill" style="width:2%"></i></div>
-      </div>
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">How it works</div>
+      <h2>Diners rate. Kitchens feel it.</h2>
+    </div>
+    <ol class="how-steps">
+      <li><b>Rate what you saw</b><span>Clean tables? Gloves on? Felt fine after? Rate any restaurant, café or dhaba in a minute, even one nobody has rated yet.</span></li>
+      <li><b>Ask for a verified audit</b><span>If you want proof a kitchen is clean, ask it to get verified. Every request is counted publicly on its page.</span></li>
+      <li><b>Kitchens get verified</b><span>Restaurants see what diners are asking for, open their kitchen to an audit, and earn a badge for the door and Instagram.</span></li>
+    </ol>
+    <div class="how-cta">
+      <a href="/diners#rate" class="btn btn-stamp btn-lg">Rate a place you ate at</a>
+      <span class="how-note">After your first rating you get an “I check before I eat” badge to share.</span>
     </div>
   </div>
 </section>
 
-<section class="choose" id="start">
-  <div class="wrap">
-    <div class="sec-head" style="text-align:center;margin-left:auto;margin-right:auto">
-      <div class="kicker">Get started</div>
-      <h2>Which one are you?</h2>
+<section class="kitchens-ask" id="kitchens">
+  <div class="wrap ka-in">
+    <div>
+      <div class="kicker" style="color:var(--gold)">For restaurants</div>
+      <h2>Diners are asking about your kitchen. <span class="hl">Get verified.</span></h2>
+      <p><b id="cAsks">—</b> requests from diners so far for kitchens to get a verified hygiene audit. Show them you have nothing to hide: a verified audit puts a badge on your door, menu and Instagram.</p>
     </div>
-    <div class="choose-grid">
-      <a class="choice" href="/kitchens#audit">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="5" width="24" height="31" rx="3"/><path d="M14 14l3 3 6-6M14 24h12M14 30h8"/></svg>
-        <span class="choice-who">I run a restaurant</span>
-        <b>I want to self-audit my kitchen</b>
-        <span class="choice-sub">A guided hygiene checklist with photo evidence, a risk score and a report.</span>
-        <span class="btn btn-stamp">See how the self-audit works</span>
-      </a>
-      <div class="choice">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="13" r="6"/><path d="M8 35c1.5-7 6-10.5 12-10.5S30.5 28 32 35"/></svg>
-        <span class="choice-who">I'm a diner</span>
-        <b>I want to rate a place I ate at</b>
-        <span class="choice-sub">Help build India's food-safety record. Rate any restaurant, café or dhaba, even if nobody has reviewed it yet.</span>
-        <span class="choice-btns">
-          <a class="btn btn-stamp" href="/diners#rate">Rate a restaurant</a>
-        </span>
-      </div>
+    <div class="ka-cta">
+      <a href="/kitchens" class="btn btn-gold btn-lg">See how verification works</a>
     </div>
   </div>
 </section>
@@ -125,7 +104,7 @@
         </div>
         <p class="discl">A citizens' movement for a public, community-powered food-safety record for India — built to make what we eat accountable and transparent.</p>
       </div>
-      <div class="foot-cta"><a href="/#pledge" class="btn btn-stamp">Take the pledge</a><a class="foot-ig" href="https://www.instagram.com/foodsafe.in/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg> Follow @foodsafe.in</a></div>
+      <div class="foot-cta"><a href="/diners#rate" class="btn btn-stamp">Rate a place</a><a class="foot-ig" href="https://www.instagram.com/foodsafe.in/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg> Follow @foodsafe.in</a></div>
     </div>
     <div class="fine" id="footFine">
       Community-powered register · Reviews are contributed by the public and reflect personal opinions, not official inspection results. Restaurants seeded for launch are illustrative sample data. Not affiliated with, endorsed by, or connected to Tukaram Mundhe, the FSSAI, any government body, or Swiggy / Zomato / Uber Eats / Foodpanda. Names referenced for context only.
@@ -135,7 +114,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="/vendor/html2canvas.min.js"></script>
-<script src="/pledge.js"></script>
+<script src="/home.js"></script>
 </body>
 </html>

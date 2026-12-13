@@ -274,9 +274,11 @@ app.get('/api/stats', async (_req, res) => {
         (SELECT COUNT(*)::int FROM restaurants WHERE status='live') AS outlets,
         (SELECT COUNT(DISTINCT city)::int FROM restaurants WHERE status='live' AND city <> '') AS cities,
         (SELECT COALESCE(AVG(stars),0)::float FROM reviews WHERE status='live') AS avg_stars,
-        (SELECT COUNT(*)::int FROM pledges) AS pledges`);
+        (SELECT COUNT(*)::int FROM pledges) AS pledges,
+        (SELECT COUNT(*)::int FROM nominations) AS asks,
+        (SELECT COUNT(DISTINCT restaurant_id)::int FROM nominations) AS asked_kitchens`);
     const row = s.rows[0];
-    res.json({ reviews: row.reviews, outlets: row.outlets, cities: row.cities, pledges: row.pledges, avgScore: Math.round((Number(row.avg_stars) || 0) * 20) });
+    res.json({ reviews: row.reviews, outlets: row.outlets, cities: row.cities, pledges: row.pledges, asks: row.asks, askedKitchens: row.asked_kitchens, avgScore: Math.round((Number(row.avg_stars) || 0) * 20) });
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 

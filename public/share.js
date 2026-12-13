@@ -98,6 +98,28 @@
     return cv;
   }
 
+  // "I check before I eat" badge (1080x1080), offered after a diner's first rating.
+  // It replaces the old homepage pledge: a promise backed by a real rating.
+  function checkerCard(r) {
+    var W = 1080, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d'), sans = '"IBM Plex Sans", "Segoe UI", Arial, sans-serif', disp = 'Anton, Impact, "Arial Black", sans-serif';
+    c.fillStyle = '#0F212C'; c.fillRect(0, 0, W, H);
+    var cx = W / 2, cy = 400;
+    c.strokeStyle = '#E8A200'; c.lineWidth = 10; c.beginPath(); c.arc(cx, cy, 250, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 3; c.setLineDash([8, 14]); c.beginPath(); c.arc(cx, cy, 200, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = '#E8A200'; c.lineWidth = 34; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(cx - 95, cy + 5); c.lineTo(cx - 25, cy + 75); c.lineTo(cx + 110, cy - 85); c.stroke();
+    c.textAlign = 'center';
+    c.fillStyle = '#FFFFFF'; c.font = '104px ' + disp; c.fillText('I CHECK BEFORE', cx, 790); c.fillText('I EAT', cx, 900);
+    c.fillStyle = '#9DB6C0'; c.font = '500 34px ' + sans;
+    var sub = 'I rate the kitchens I eat from' + (r && r.name ? ', starting with ' + String(r.name).slice(0, 40) : '') + '.';
+    if (c.measureText(sub).width > W - 100) sub = 'I rate the kitchens I eat from.';
+    c.fillText(sub, cx, 968);
+    c.fillStyle = '#E8A200'; c.font = '600 32px ' + sans; c.fillText(SITE_HOST + '  ·  ' + IG + '  ·  #GradeBeforeYouEat', cx, 1030);
+    c.textAlign = 'left';
+    return cv;
+  }
+
   // Shown after a diner posts a review. r = {id, name, city, stars, flags}
   function sharePanel(r) {
     var text = 'I just rated ' + r.name + (r.city ? ', ' + r.city : '') + ' ' + r.stars + '/5 for hygiene on FoodSafe Pro. ' +
@@ -110,9 +132,22 @@
         '<button type="button" class="btn btn-ig" data-act="img">Share to Instagram story</button>' +
         '<button type="button" class="btn btn-ghost" data-act="copy">Copy link</button>' +
       '</div><small>On your phone, pick Instagram (or WhatsApp status) from the share menu. On a computer, the image downloads so you can post it from your phone. Tag @foodsafe.in so we can reshare it.</small>';
+    // First rating on this device: offer the "I check before I eat" badge.
+    var first = false;
+    try { first = !localStorage.getItem('foodsafe_checker'); if (first) localStorage.setItem('foodsafe_checker', String(Date.now())); } catch (er) {}
+    if (first) {
+      var cb = document.createElement('div'); cb.className = 'checkerbox';
+      cb.innerHTML = '<b>Your first rating. You check before you eat.</b>' +
+        '<p>Get the badge and share it, so your friends know they can rate the places they eat too.</p>' +
+        '<button type="button" class="btn btn-gold" data-act="badge">Get my “I check before I eat” badge</button>';
+      el.appendChild(cb);
+    }
     el.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
-      if (b.getAttribute('data-act') === 'copy') return copy(pageURL(r.id));
+      var act = b.getAttribute('data-act');
+      if (act === 'copy') return copy(pageURL(r.id));
+      if (act === 'badge') return shareImage(checkerCard(r), 'FoodSafePro-I-check-before-I-eat.png',
+        'I check before I eat. I rate the hygiene of the places I eat at on FoodSafe Pro. Rate yours: ' + SITE + '/diners ' + IG + ' #GradeBeforeYouEat');
       await shareImage(ratingCard(r), fileName(r), text);
     });
     return el;
@@ -162,5 +197,5 @@
     return el;
   }
 
-  window.FSShare = { sharePanel: sharePanel, nominateBox: nominateBox, waLink: waLink, ratingCard: ratingCard, nominationCard: nominationCard };
+  window.FSShare = { checkerCard: checkerCard, sharePanel: sharePanel, nominateBox: nominateBox, waLink: waLink, ratingCard: ratingCard, nominationCard: nominationCard };
 })();
