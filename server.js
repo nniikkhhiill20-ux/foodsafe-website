@@ -545,7 +545,7 @@ app.get('/r/:id', (req, res) => {
       if (!rows.length) return res.sendFile(page);
       const k = rows[0], e = (x) => String(x).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
       const title = k.name + (k.city ? ', ' + k.city : '') + ' · FoodSafe Pro';
-      const desc = k.cnt ? 'Diner hygiene grade ' + GRADE(k.avg) + ' from ' + k.cnt + ' review' + (k.cnt === 1 ? '' : 's') + '. See the record, or rate it yourself.' : 'No hygiene ratings yet. Be the first to rate this kitchen on FoodSafe Pro.';
+      const desc = k.cnt ? 'Diner hygiene grade ' + GRADE(k.avg) + ' from ' + k.cnt + ' review' + (k.cnt === 1 ? '' : 's') + '. See the record, rate it yourself, and help push kitchens to higher standards.' : 'No hygiene ratings yet. Be the first to rate this kitchen and help push for higher standards.';
       const tags = '<meta property="og:title" content="' + e(title) + '">\n<meta property="og:description" content="' + e(desc) + '">\n<meta property="og:type" content="website">\n<meta property="og:url" content="' + PUBLIC_URL + '/r/' + k.id + '">\n<link rel="canonical" href="' + PUBLIC_URL + '/r/' + k.id + '">\n';
       fs.readFile(page, 'utf8', (err, html) => {
         if (err) return res.sendFile(page);
