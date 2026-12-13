@@ -59,6 +59,9 @@ app.use(helmet({
     },
   },
   crossOriginEmbedderPolicy: false,
+  // Send only our origin (never paths) to other sites. Google needs it to accept
+  // the website-restricted Maps key on photo requests; helmet's default sends nothing.
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   strictTransportSecurity: { maxAge: 63072000, includeSubDomains: true },
 }));
 app.use(compression());
