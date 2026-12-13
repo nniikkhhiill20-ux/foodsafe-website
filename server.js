@@ -72,7 +72,8 @@ app.use(require('./src/photo-check'));
 app.use(express.json({ limit: '32kb' }));
 app.use(cookieParser());
 
-const FLAGS = ['Clean kitchen', 'Fresh food', 'Great packaging', 'Reused oil', 'Stale / spoiled', 'Pest seen', 'Overpriced'];
+// What a diner can actually see or experience (not what only an inspector would see).
+const FLAGS = ['Clean tables & cutlery', 'Clean washroom', 'Staff wore gloves & caps', 'Served hot & fresh', 'Sealed, clean packaging', 'Open kitchen looked clean', 'Dirty tables or plates', 'Dirty washroom', 'Food handled bare-handed', 'Tasted stale or off', 'Felt unwell after eating', 'Pests in dining area'];
 const GRADE = (avg) => { const s = avg * 20; return s >= 82 ? 'A' : s >= 64 ? 'B' : s >= 45 ? 'C' : 'D'; };
 const clientHash = (req) => crypto.createHash('sha256').update((req.ip || '') + '|foodsafe').digest('hex').slice(0, 32);
 

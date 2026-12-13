@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  var FLAGSET = ['Clean kitchen', 'Fresh food', 'Great packaging', 'Reused oil', 'Stale / spoiled', 'Pest seen', 'Overpriced'];
+  var FLAGSET = ['Clean tables & cutlery', 'Clean washroom', 'Staff wore gloves & caps', 'Served hot & fresh', 'Sealed, clean packaging', 'Open kitchen looked clean', 'Dirty tables or plates', 'Dirty washroom', 'Food handled bare-handed', 'Tasted stale or off', 'Felt unwell after eating', 'Pests in dining area'];
   var COLORS = { A: '#1E9E5A', B: '#E8912B', C: '#E0432F', D: '#A32118', none: '#8595A0' };
   function gradeColor(g) { return COLORS[g] || COLORS.none; }
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
@@ -125,10 +125,11 @@
         '<a href="#" class="report-link" id="reportLink">⚠ Report unsafe food to the authorities →</a>' +
         '<div class="rev-form">' +
           '<p class="rlabel">Add your rating</p>' +
+          '<p class="rhint">Tick only what you saw or experienced yourself.</p>' +
           '<div class="starpick" id="starpick">' + [1, 2, 3, 4, 5].map(function (i) { return '<button type="button" data-s="' + i + '" aria-label="' + i + ' star">★</button>'; }).join('') + '</div>' +
           '<div class="flagpick" id="flagpick">' + FLAGSET.map(function (f) { return '<span class="flag" role="button" tabindex="0" data-f="' + esc(f) + '">' + esc(f) + '</span>'; }).join('') + '</div>' +
           '<input type="text" id="authorBox" maxlength="40" placeholder="Your name (optional)" style="margin-bottom:10px">' +
-          '<textarea id="cmtBox" maxlength="600" placeholder="What did you notice about hygiene, freshness, packaging? Be honest and specific."></textarea>' +
+          '<textarea id="cmtBox" maxlength="600" placeholder="What did you see and taste? Tables, plates, washroom, staff, how fresh the food was, how you felt afterwards. Be honest and specific."></textarea>' +
           '<div class="formerr" id="formErr"></div>' +
           '<div class="submitrow"><button class="btn btn-stamp" id="submitRev">Post review</button>' +
           '<span class="mono" style="font-size:11px;color:var(--muted)">Public · shared on the register</span></div>' +
