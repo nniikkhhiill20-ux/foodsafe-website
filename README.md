@@ -18,11 +18,11 @@
 | Password-protected **all-India admin map** + city leaderboard + early-access requests | `/admin` |
 | **Hygiene Rating readiness self-audit**: 23 items, photo evidence with quality checks, risk score, fingerprinted printable report | `/` (`#audit`) |
 | **QR trust badge** builder + public kitchen page | `/` (`#badge`), `/r/:id` |
-| **How we work**: who pays, community grade vs Verified, the 23-point checklist, right of reply | `/how-we-work` |
+| **How we work**: money plans, community grade vs Verified, the 23-point checklist, right of reply | `/how-we-work` |
 | **Restaurant replies and disputes**, held until the admin checks the sender | `/r/:id`, `/admin` |
 | **Optional bill photo** on a review, private and deleted once checked | `/diners`, `/admin` |
 | **Starting-area goal** (change it in `src/focus-area.js`) | `/`, `/diners` |
-| Pricing (on request) + **pricing request form** for kitchens | `/` (`#pricing`) |
+| Plans being considered + **register-interest form** for kitchens | `/` (`#pricing`) |
 
 ## Stack
 
