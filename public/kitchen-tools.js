@@ -12,39 +12,8 @@
   var COLORS = { A: '#1E9E5A', B: '#E8912B', C: '#E0432F', D: '#A32118', none: '#8595A0' };
 
   // ===================== SELF-AUDIT =====================
-  // Items are written in plain language for kitchen owners. "c" marks a
-  // critical item: a "No" there makes the overall risk high.
-  var SECTIONS = [
-    { id: 'staff', name: 'Staff hygiene', items: [
-      ['s1', 'Food handlers wear clean aprons and head covers, and gloves when handling ready-to-eat food', 1],
-      ['s2', 'Handwash station with running water, soap and a way to dry hands is next to the prep area', 1],
-      ['s3', 'Staff who are ill, or have open cuts, are kept away from food', 1],
-      ['s4', 'Medical fitness certificates for food handlers are on file and current', 0]] },
-    { id: 'store', name: 'Storage & temperature', items: [
-      ['t1', 'Fridges hold 5°C or colder and freezers −18°C or colder, checked and logged daily', 1],
-      ['t2', 'Raw meat and fish are stored below and apart from cooked and ready-to-eat food', 1],
-      ['t3', 'Stored food is covered, labelled and dated', 0],
-      ['t4', 'Stock is used first-in, first-out and nothing past its date is on the shelves', 1]] },
-    { id: 'cook', name: 'Cooking & handling', items: [
-      ['k1', 'Hot food on hold stays at 60°C or hotter', 1],
-      ['k2', 'Separate boards and knives are used for raw meat and for vegetables', 0],
-      ['k3', 'Frying oil is checked and changed before it darkens or smokes, not reused for days', 0],
-      ['k4', 'Water for cooking, drinking and ice is potable, with a recent water test report', 1]] },
-    { id: 'clean', name: 'Cleaning & pests', items: [
-      ['c1', 'A cleaning schedule is displayed and signed off each day', 0],
-      ['c2', 'No signs of pests; pest control is done by a licensed agency, with service records', 1],
-      ['c3', 'Drains are covered, and bins have lids and are emptied at least daily', 0],
-      ['c4', 'Food-contact surfaces are cleaned and sanitised between tasks', 0]] },
-    { id: 'prem', name: 'Premises & equipment', items: [
-      ['p1', 'Floors, walls and ceilings in the kitchen are intact, with no peeling paint or damp', 0],
-      ['p2', 'The kitchen has good lighting and a working exhaust or ventilation', 0],
-      ['p3', 'Equipment is in good repair and thermometers are checked for accuracy', 0]] },
-    { id: 'docs', name: 'Licence & records', items: [
-      ['d1', 'A valid FSSAI licence or registration is displayed where customers can see it', 1],
-      ['d2', 'At least one FoSTaC-trained food safety supervisor works each shift', 0],
-      ['d3', 'Supplier list and purchase bills are kept, so ingredients can be traced', 0],
-      ['d4', 'Customer complaints are recorded, with what was done about each one', 0]] }
-  ];
+  // The 23 items live in checklist.js, shared with the public "How we work" page.
+  var SECTIONS = window.FS_CHECKLIST;
   var ITEMS = [];
   SECTIONS.forEach(function (s) { s.items.forEach(function (it) { ITEMS.push({ id: it[0], text: it[1], crit: !!it[2], sec: s.id }); }); });
 
@@ -401,12 +370,12 @@
       '<text x="40" y="62" fill="#E8A200" font-size="15" font-weight="700" letter-spacing="3">FOODSAFE PRO · TRUST BADGE</text>' +
       '<circle cx="104" cy="166" r="62" fill="' + col + '" stroke="rgba(255,255,255,.55)" stroke-width="5"/>' +
       '<text x="104" y="190" text-anchor="middle" fill="#fff" font-size="70" font-weight="800" font-family="Anton, Impact, sans-serif">' + esc(g) + '</text>' +
-      '<text x="104" y="252" text-anchor="middle" fill="#9DB6C0" font-size="13" letter-spacing="2">DINER GRADE</text>' +
+      '<text x="104" y="252" text-anchor="middle" fill="#9DB6C0" font-size="13" letter-spacing="1">COMMUNITY GRADE</text>' +
       '<text x="190" y="140" fill="#EAF1F3" font-size="23" font-weight="700">' + esc(trunc(o.name, 18)) + '</text>' +
       '<text x="190" y="168" fill="#9DB6C0" font-size="16">' + esc(trunc([o.cuisine, o.city].filter(Boolean).join(' · '), 32)) + '</text>' +
       '<text x="190" y="200" fill="#EAF1F3" font-size="16">' + esc(reviews) + '</text>' +
       '<rect x="190" y="218" width="190" height="30" rx="15" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.3)"/>' +
-      '<text x="285" y="238" text-anchor="middle" fill="#EAF1F3" font-size="13" font-weight="600">Community-graded</text>' +
+      '<text x="285" y="238" text-anchor="middle" fill="#EAF1F3" font-size="13" font-weight="600">From diners, not an audit</text>' +
       '<text x="40" y="318" fill="#9DB6C0" font-size="14">Scan for the live record · ' + esc(SITE_HOST + '/r/' + o.id) + '</text>' +
       qrRects(url, 420, 92, 180) +
       '</svg>';
@@ -425,7 +394,7 @@
       qrRects(url, 170, 360, 460) +
       '<circle cx="400" cy="912" r="62" fill="' + col + '" stroke="rgba(255,255,255,.55)" stroke-width="5"/>' +
       '<text x="400" y="938" text-anchor="middle" fill="#fff" font-size="70" font-family="Anton, Impact, sans-serif">' + esc(g) + '</text>' +
-      '<text x="400" y="1022" text-anchor="middle" fill="#EAF1F3" font-size="28" font-weight="700">Scan to see our hygiene grade, or rate us</text>' +
+      '<text x="400" y="1022" text-anchor="middle" fill="#EAF1F3" font-size="28" font-weight="700">Scan for our community grade, or rate us</text>' +
       '<text x="400" y="1062" text-anchor="middle" fill="#9DB6C0" font-size="20">' + esc(SITE_HOST + '/r/' + o.id) + '  ·  Instagram @foodsafe.in</text>' +
       '</svg>';
   }
@@ -442,7 +411,7 @@
       '<text x="100" y="480" fill="#9DB6C0" font-size="34">' + esc(trunc(o.name, 38)) + (o.city ? ' · ' + esc(trunc(o.city, 18)) : '') + '</text>' +
       '<circle cx="190" cy="660" r="90" fill="' + col + '" stroke="rgba(255,255,255,.55)" stroke-width="6"/>' +
       '<text x="190" y="696" text-anchor="middle" fill="#fff" font-size="100" font-family="Anton, Impact, sans-serif">' + esc(g) + '</text>' +
-      '<text x="310" y="645" fill="#EAF1F3" font-size="36" font-weight="700">Diner hygiene grade</text>' +
+      '<text x="310" y="645" fill="#EAF1F3" font-size="36" font-weight="700">Community grade</text>' +
       '<text x="310" y="692" fill="#9DB6C0" font-size="30">' + esc(sub) + '</text>' +
       qrRects(url, 690, 560, 290) +
       '<rect x="0" y="900" width="1080" height="180" fill="#D63F1E"/>' +
@@ -480,7 +449,7 @@
         try {
           var r = await fetch('/api/search/restaurants?q=' + encodeURIComponent(q)); var d = await r.json();
           bList = d.results || [];
-          bRes.innerHTML = bList.length ? bList.map(function (x, i) { return '<div class="sr" data-i="' + i + '"><b>' + esc(x.name) + '</b><small>' + esc([x.cuisine, x.city].filter(Boolean).join(' · ')) + ' · ' + (x.grade ? 'Grade ' + esc(x.grade) : 'unrated') + '</small></div>'; }).join('')
+          bRes.innerHTML = bList.length ? bList.map(function (x, i) { return '<div class="sr" data-i="' + i + '"><b>' + esc(x.name) + '</b><small>' + esc([x.cuisine, x.city].filter(Boolean).join(' · ')) + ' · ' + (x.grade ? 'Community grade ' + esc(x.grade) : 'unrated') + '</small></div>'; }).join('')
             : '<div class="sr-empty">Not on the register yet. Find it on the map above and leave the first review, or use “Add a kitchen”.</div>';
           bRes.hidden = false;
         } catch (e) { /* silent */ }

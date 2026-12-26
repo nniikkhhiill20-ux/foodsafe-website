@@ -27,6 +27,7 @@
     <div class="nav-links">
       <a href="/kitchens">For restaurants</a>
       <a href="/diners" aria-current="page">For diners</a>
+      <a href="/how-we-work">How we work</a>
     </div>
     <a href="/diners#rate" class="btn btn-stamp">Rate a place</a>
   </div>
@@ -39,10 +40,11 @@
       <h2>Rate a place you ate at.</h2>
       <p>Kitchens raise their standards when enough diners are watching, and it starts with you. Search any restaurant, café or dhaba (or tap one on the map), and leave an honest rating of its hygiene and food. Every place can be rated, even if nobody has reviewed it yet. Can't find it? Add it. The diners hold the pen here, not the delivery apps.</p>
     </div>
+    <div class="focus-inline" id="focus" hidden></div>
     <div class="rate-panel">
       <div class="mapcard">
         <div class="maphead">
-          <div class="loc">Showing: <b id="locLabel">Mumbai (default)</b></div>
+          <div class="loc">Showing: <b id="locLabel">—</b></div>
           <div class="mapbtns">
             <button class="btn btn-ghost" id="geoBtn" style="padding:8px 14px;font-size:13px">Use my location</button>
             <button class="btn btn-gold" id="addBtn" style="padding:8px 14px;font-size:13px">Add a kitchen</button>
@@ -56,9 +58,10 @@
         <div class="addmode-banner" id="addBanner">Click the map to drop your kitchen's location…</div>
         <div id="map"></div>
         <div class="maplegend">
-          <span><i style="background:var(--green)"></i>Grade A</span>
-          <span><i style="background:var(--amber)"></i>Grade B</span>
-          <span><i style="background:var(--red)"></i>Grade C / D</span>
+          <span><b>Community grade</b></span>
+          <span><i style="background:var(--green)"></i>A</span>
+          <span><i style="background:var(--amber)"></i>B</span>
+          <span><i style="background:var(--red)"></i>C / D</span>
           <span><i style="background:var(--muted)"></i>No reviews yet</span>
         </div>
         <div class="geo-note">Restaurant names, locations and photos come from Google Maps and OpenStreetMap. Your location is used only in your browser to centre the map — it is never uploaded. Reviews are shared publicly on this register.</div>
@@ -138,7 +141,7 @@
         </div>
         <p class="discl">A citizens' movement using community pressure to raise food-hygiene standards in India. Diners rate what they see; kitchens answer by raising their standards and getting verified.</p>
       </div>
-      <div class="foot-cta"><a href="/diners#rate" class="btn btn-stamp">Rate a place</a><a class="foot-ig" href="https://www.instagram.com/foodsafe.in/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg> Follow @foodsafe.in</a></div>
+      <div class="foot-cta"><a href="/diners#rate" class="btn btn-stamp">Rate a place</a><a class="foot-ig" href="/how-we-work">How we work and who pays</a><a class="foot-ig" href="https://www.instagram.com/foodsafe.in/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg> Follow @foodsafe.in</a></div>
     </div>
     <div class="fine" id="footFine">
       Community-powered register · Reviews are contributed by the public and reflect personal opinions, not official inspection results. Not affiliated with, endorsed by, or connected to the FSSAI, any government body, or Swiggy / Zomato / Uber Eats / Foodpanda. Names referenced for context only.
@@ -159,6 +162,7 @@
 <script src="/maps-config.js"></script>
 <script src="/mapkit.js"></script>
 <script src="/share.js"></script>
+<script src="/focus.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

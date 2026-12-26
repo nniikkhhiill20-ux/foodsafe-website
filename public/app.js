@@ -33,7 +33,8 @@
   }
 
   // ---------------- map ----------------
-  var DEFAULT = [19.0596, 72.8295];
+  var FOCUS = window.FS_FOCUS || { name: 'Bandra', city: 'Mumbai', lat: 19.0596, lng: 72.8295 };
+  var DEFAULT = [FOCUS.lat, FOCUS.lng];
   var map = FSMapKit('map', DEFAULT, 15); // Google Maps when configured, otherwise Leaflet + OpenFreeMap
   var markersByKey = {}, placeByKey = {};
   var selectedKey = null, addMode = false, loadTimer = null, loadSeq = 0;
@@ -129,24 +130,26 @@
     var srcTag = o.source === 'osm' ? 'OpenStreetMap' : (o.source === 'google' ? 'Google Maps' : (o.source === 'community' ? 'community-added' : ''));
     var flagsHtml = (o.flags || []).map(function (f) { return '<span class="flag">' + esc(f.flag) + ' <b>' + f.c + '</b></span>'; }).join('');
     var cmts = (o.reviews || []).map(function (r) {
-      return '<div class="cmt"><div class="meta"><span class="st">' + starStr(r.stars).slice(0, r.stars) + '</span> ' + esc(r.author) + ' · ' + relTime(r.createdAt) +
+      return '<div class="cmt"><div class="meta"><span class="st">' + starStr(r.stars).slice(0, r.stars) + '</span> ' + esc(r.author) + ' · ' + relTime(r.createdAt) + (r.billChecked ? ' · <span class="billok">✓ bill checked</span>' : '') +
         (r.id ? ' · <a href="#" class="reportrev" data-rid="' + r.id + '">report</a>' : '') + '</div>' +
-        (r.comment ? '<p>' + esc(r.comment) + '</p>' : '') + '</div>';
+        (r.comment ? '<p>' + esc(r.comment) + '</p>' : '') +
+        (r.reply ? '<div class="kreply"><b>Reply from the restaurant</b>' + esc(r.reply) + '</div>' : '') + '</div>';
     }).join('');
     var fssaiHtml = o.fssai
       ? '<div class="fssai on"><span>FSSAI licence <b>on record</b> · <span class="mono">' + esc(o.fssai) + '</span></span> <a href="https://foscos.fssai.gov.in/" target="_blank" rel="noopener">verify ↗</a></div>'
       : '';
     revCard.innerHTML =
       '<div class="rev-top">' +
-        '<div class="grade-stamp ' + (hasR ? '' : 'empty') + '" style="' + (hasR ? 'background:' + col : '') + '"><span class="g">' + (o.grade || '?') + '</span><span class="s">GRADE</span></div>' +
+        '<div class="grade-stamp ' + (hasR ? '' : 'empty') + '" style="' + (hasR ? 'background:' + col : '') + '"><span class="g">' + (o.grade || '?') + '</span><span class="s">COMMUNITY</span></div>' +
         '<div><div class="name">' + esc(o.name) + '</div>' +
-          '<div class="sub">' + esc(o.cuisine || 'Restaurant') + (o.city ? ' · ' + esc(o.city) : '') + ' · ' + (hasR ? 'score ' + o.score + '/100' : 'unrated' + (srcTag ? ' · ' + srcTag : '')) + '</div>' +
+          '<div class="sub">' + esc(o.cuisine || 'Restaurant') + (o.city ? ' · ' + esc(o.city) : '') + ' · ' + (hasR ? 'community score ' + o.score + '/100' : 'unrated' + (srcTag ? ' · ' + srcTag : '')) + '</div>' +
           '<div class="stars">' + starStr(o.avgStars) + '<b>' + (hasR ? o.avgStars.toFixed(1) + ' · ' + nfmt(o.reviewCount) + ' review' + (o.reviewCount === 1 ? '' : 's') : 'no reviews yet') + '</b></div>' +
         '</div></div>' +
       '<div class="rev-body">' +
+        (window.FSShare ? FSShare.auditStrip() : '') +
         fssaiHtml +
         (flagsHtml ? '<p class="rlabel">What diners report</p><div class="flags">' + flagsHtml + '</div>' : '') +
-        (cmts ? '<p class="rlabel">Recent reviews</p><div class="comments">' + cmts + '</div>' : (hasR ? '' : '<p style="color:var(--muted);font-size:14px;margin:0 0 6px">No reviews yet. Be the first to grade this kitchen.</p>')) +
+        (cmts ? '<p class="rlabel">Recent reviews</p><div class="comments">' + cmts + '</div>' + (o.id ? '<a class="ownlink" href="/r/' + o.id + '#respond">Your restaurant? Reply to or dispute a review</a>' : '') : (hasR ? '' : '<p style="color:var(--muted);font-size:14px;margin:0 0 6px">No reviews yet. Be the first to grade this kitchen.</p>')) +
         '<a href="#" class="report-link" id="reportLink">⚠ Report unsafe food to the authorities →</a>' +
         '<div class="rev-form">' +
           '<p class="rlabel">Add your rating</p>' +
@@ -155,6 +158,8 @@
           '<div class="flagpick" id="flagpick">' + FLAGSET.map(function (f) { return '<span class="flag" role="button" tabindex="0" data-f="' + esc(f) + '">' + esc(f) + '</span>'; }).join('') + '</div>' +
           '<input type="text" id="authorBox" maxlength="40" placeholder="Your name (optional)" style="margin-bottom:10px">' +
           '<textarea id="cmtBox" maxlength="600" placeholder="What did you see and taste? Tables, plates, washroom, staff, how fresh the food was, how you felt afterwards. Be honest and specific."></textarea>' +
+          '<label class="billpick"><input type="file" id="billBox" accept="image/*"><span><b>Add a photo of your bill (optional)</b>' +
+            '<small>Shows you really ate here. Only our team sees it, and we delete it once checked. Cover any phone or card numbers.</small></span></label>' +
           '<div class="formerr" id="formErr"></div>' +
           '<div class="submitrow"><button class="btn btn-stamp" id="submitRev">Post review</button>' +
           '<span class="mono" style="font-size:11px;color:var(--muted)">Public · shared on the register</span></div>' +
@@ -208,6 +213,21 @@
     FSReport.open(o, c ? c.value.trim() : '');
   }
 
+  // Downscale in the browser. Redrawing also drops the photo's hidden data (location, phone model).
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+        var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url); resolve(cv.toDataURL('image/jpeg', 0.75));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+      img.src = url;
+    });
+  }
+
   async function submitReview(o) {
     if (!pickStars) { document.getElementById('formErr').textContent = 'Pick a star rating first.'; return; }
     var fssaiEl = document.getElementById('fssaiBox');
@@ -228,14 +248,24 @@
         var ens = await api('/api/places/ensure', { method: 'POST', body: JSON.stringify({ osmId: o.osmId, name: o.name, cuisine: o.cuisine, city: o.city, lat: o.lat, lng: o.lng }) });
         id = ens.id;
       }
-      await api('/api/restaurants/' + id + '/reviews', { method: 'POST', body: JSON.stringify(body) });
-      say('Review posted — thank you for keeping it honest.');
+      var billFile = document.getElementById('billBox').files[0], bill = '';
+      if (billFile) {
+        try { bill = await shrinkPhoto(billFile); }
+        catch (er) { throw new Error('We could not read that bill photo. Choose another one, or remove it.'); }
+      }
+      var posted = await api('/api/restaurants/' + id + '/reviews', { method: 'POST', body: JSON.stringify(body) });
+      var note = 'Review posted — thank you for keeping it honest.';
+      if (bill) {
+        try { await api('/api/reviews/' + posted.reviewId + '/bill', { method: 'POST', body: JSON.stringify({ clientId: body.clientId, image: bill }) }); note = 'Review posted. We’ll check your bill photo, then delete it.'; }
+        catch (er) { note = 'Review posted, but the bill photo did not upload.'; }
+      }
+      say(note);
       await selectPlace({ dbId: id, osmId: o.osmId, name: o.name, cuisine: o.cuisine, city: o.city, lat: o.lat, lng: o.lng, source: o.source });
       if (window.FSShare) {
         var rb = revCard.querySelector('.rev-body');
         if (rb) { var sp = FSShare.sharePanel({ id: id, name: o.name, city: o.city, stars: body.stars, flags: body.flags }); rb.insertBefore(sp, rb.firstChild); sp.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
       }
-      loadForView(false); loadStats(); loadMyReviews();
+      loadForView(false); loadStats(); loadMyReviews(); if (window.FSFocus) FSFocus();
     } catch (e) { document.getElementById('formErr').textContent = e.message; btn.textContent = 'Post review'; btn.disabled = false; }
   }
 
@@ -372,6 +402,7 @@
 
   // ---------------- quick-jump cities ----------------
   var CITIES = [
+    [FOCUS.name, FOCUS.lat, FOCUS.lng],
     ['Mumbai', 19.0760, 72.8777], ['Delhi', 28.6139, 77.2090], ['Bengaluru', 12.9716, 77.5946],
     ['Hyderabad', 17.3850, 78.4867], ['Chennai', 13.0827, 80.2707], ['Kolkata', 22.5726, 88.3639],
     ['Pune', 18.5204, 73.8567], ['Ahmedabad', 23.0225, 72.5714], ['Jaipur', 26.9124, 75.7873]
@@ -466,7 +497,7 @@
         var col = o.grade ? gradeColor(o.grade) : COLORS.none;
         var radius = Math.min(5 + Math.sqrt(Number(o.reviewCount) || 0) * 1.6, 22);
         L.circleMarker([o.lat, o.lng], { radius: radius, color: '#fff', weight: 1, fillColor: col, fillOpacity: 0.75 })
-          .bindPopup('<b>' + esc(o.name) + '</b><br>' + esc(o.city || '') + '<br>' + (o.grade ? 'Grade ' + o.grade + ' · ' + o.score + '/100' : 'unrated') + ' · ' + nfmt(o.reviewCount) + ' reviews')
+          .bindPopup('<b>' + esc(o.name) + '</b><br>' + esc(o.city || '') + '<br>' + (o.grade ? 'Community grade ' + o.grade + ' · ' + o.score + '/100' : 'unrated') + ' · ' + nfmt(o.reviewCount) + ' reviews')
           .addTo(layer);
       });
       setTimeout(function () { natMap.invalidateSize(); }, 200);

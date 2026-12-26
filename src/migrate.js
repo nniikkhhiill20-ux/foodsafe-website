@@ -44,6 +44,30 @@ CREATE INDEX IF NOT EXISTS idx_rev_rest ON reviews (restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_rev_created ON reviews (created_at);
 CREATE INDEX IF NOT EXISTS idx_rev_client ON reviews (client_id);
 
+-- Optional bill photo: '' none | pending | confirmed | rejected. The photo is
+-- private and its row is deleted once the admin decides.
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS bill_status TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS review_bills (
+  review_id   INTEGER PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,
+  image       BYTEA NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- A restaurant's reply to, or dispute of, a review. Held until the admin decides.
+CREATE TABLE IF NOT EXISTS review_responses (
+  id          SERIAL PRIMARY KEY,
+  review_id   INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL CHECK (kind IN ('reply','dispute')),
+  message     TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  role        TEXT NOT NULL,
+  contact     TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending',   -- pending | accepted | rejected
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_responses_review ON review_responses (review_id);
+
 -- One report per visitor per review, so one person cannot hide a review alone.
 CREATE TABLE IF NOT EXISTS review_reports (
   review_id   INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
