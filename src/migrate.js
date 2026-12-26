@@ -130,6 +130,10 @@ CREATE INDEX IF NOT EXISTS idx_audits_created ON audits (created_at);
 -- stays up with only the real ratings.
 UPDATE reviews v SET status='sample' FROM restaurants r
   WHERE r.id = v.restaurant_id AND r.source='seed' AND v.ip_hash='' AND v.client_id='' AND v.status <> 'sample';
+-- Two leftovers from testing the live site, checked by hand on 2026-12-26.
+UPDATE reviews SET status='sample' WHERE id=674 AND comment='history test';
+UPDATE reviews v SET status='sample' FROM restaurants r WHERE r.id=v.restaurant_id AND r.name='Sample_Bandra' AND v.id=670;
+UPDATE restaurants SET status='sample' WHERE id=45 AND name='Sample_Bandra';
 UPDATE restaurants r SET status='sample'
   WHERE r.source='seed' AND r.status='live'
     AND NOT EXISTS (SELECT 1 FROM reviews v WHERE v.restaurant_id=r.id AND v.status='live');

@@ -629,7 +629,7 @@ app.get('/api/admin/map', adminAuth, async (_req, res) => {
 app.post('/api/admin/clear-seed', adminAuth, async (_req, res) => {
   try {
     await query("DELETE FROM reviews WHERE status='sample'");
-    const r = await query(`DELETE FROM restaurants r WHERE r.source='seed' AND r.status='sample'
+    const r = await query(`DELETE FROM restaurants r WHERE r.status='sample'
       AND NOT EXISTS (SELECT 1 FROM reviews v WHERE v.restaurant_id=r.id)
       AND NOT EXISTS (SELECT 1 FROM nominations n WHERE n.restaurant_id=r.id)`);
     res.json({ ok: true, deleted: r.rowCount });
