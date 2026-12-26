@@ -67,11 +67,12 @@
       '<p class="rp-lead">Write only what you saw or experienced yourself. Your answers stay on this device. We do not receive or save them.</p>' +
       '<fieldset><legend>What was wrong? Tick all that apply</legend><div class="flagpick" id="rpProblems">' + PROBLEMS.map(function (p, i) {
         return '<label class="rp-tick"><input type="checkbox" value="' + i + '"' + ((ans.problems || []).indexOf(p) >= 0 ? ' checked' : '') + '><span>' + esc(p) + '</span></label>'; }).join('') + '</div></fieldset>' +
-      field('rpDesc', 'What happened?', '<textarea id="rpDesc" data-k="desc" maxlength="1500" placeholder="What you ordered, what you saw, and what staff said when you told them.">' + esc(ans.desc || '') + '</textarea>') +
+      field('rpDesc', 'What happened?', '<textarea id="rpDesc" data-k="desc" maxlength="1000" placeholder="What you saw, smelled or tasted, and what staff said when you told them.">' + esc(ans.desc || '') + '</textarea>') +
       '<div class="row2"><div>' + field('rpDate', 'Date', '<input type="date" id="rpDate" data-k="date" max="' + today() + '" value="' + esc(ans.date || '') + '">') + '</div>' +
       '<div>' + field('rpTime', 'Time (optional)', '<input type="time" id="rpTime" data-k="time" value="' + esc(ans.time || '') + '">') + '</div></div>' +
       field('rpHow', 'How did you get the food?', '<select id="rpHow" data-k="how">' + Object.keys(HOW).map(function (k) { return '<option value="' + k + '"' + (ans.how === k ? ' selected' : '') + '>' + HOW[k] + '</option>'; }).join('') + '</select>') +
-      '<div id="rpAppBox">' + field('rpApp', 'App and order number', input('rpApp', 'app', 80, 'e.g. Swiggy, order 1234')) + '</div>' +
+      '<div id="rpAppBox">' + '<div class="row2"><div>' + field('rpApp', 'Which app?', input('rpApp', 'app', 40, 'e.g. Swiggy')) + '</div><div>' + field('rpOrder', 'Order number', input('rpOrder', 'order', 40)) + '</div></div></div>' +
+      '<div class="row2"><div>' + field('rpDish', 'Dish or product', input('rpDish', 'dish', 80, 'e.g. Paneer tikka')) + '</div><div>' + field('rpBill', 'Bill number (optional)', input('rpBill', 'bill', 40)) + '</div></div>' +
       '<div id="rpIllBox">' + field('rpIll', 'Who fell ill, and how?', input('rpIll', 'ill', 200, 'e.g. 2 people, vomiting from that night, saw a doctor')) + '<p class="rp-note">If anyone is seriously ill, get medical help first. Call 112.</p></div>' +
       field('rpName', 'Restaurant name', input('rpName', 'name', 120)) +
       field('rpAddr', 'Restaurant address. Please check it', input('rpAddr', 'address', 200, 'Street, area, city, PIN code')) +
@@ -112,7 +113,9 @@
   function story() {
     var got = { dine: 'I ate at ', takeaway: 'I took away food from ', app: 'I ordered food on a delivery app from ', packed: 'I bought a packaged product at ' }[ans.how];
     var out = [got + ans.name + ' on ' + when() + '.', 'Problem: ' + ans.problems.join('; ') + '.', clean(ans.desc)];
-    if (ans.how === 'app' && ans.app) out.push('App and order: ' + clean(ans.app));
+    if (ans.dish) out.splice(1, 0, 'Food: ' + clean(ans.dish));
+    if (ans.how === 'app' && (ans.app || ans.order)) out.push('Ordered on: ' + [ans.app, ans.order && 'order ' + ans.order].filter(Boolean).join(', ') + '.');
+    if (ans.bill) out.push('Bill number: ' + clean(ans.bill));
     if (ans.problems.indexOf('Someone fell ill after eating') >= 0 && ans.ill) out.push('Illness: ' + clean(ans.ill));
     if (ans.proof) out.push('Proof I have: ' + clean(ans.proof));
     return out.join('\n');
@@ -129,10 +132,17 @@
   }
   // Each block is [label, text]; blank ones are dropped. Labels follow what the form asks for.
   function blocks(form) {
-    var s = A.states[code], list;
+    var s = A.states[code], list, pin = (/\b\d{6}\b/.exec(ans.address) || [''])[0], app = ans.how === 'app';
+    // FSSAI and Maharashtra labels were read from the forms themselves on 26 Dec 2026.
+    // FSSAI allows 2,000 characters of description; the question limits keep story() under that.
     if (form === 'fssai') list = [['Category to choose', { packed: 'Packaged food', app: 'Online aggregator or delivery platform' }[ans.how] || 'Food premises', 1],
-      ['Name of the food business', ans.name], ['FSSAI licence number', ans.licence], ['Address', ans.address + (ans.landmark ? ' (near ' + ans.landmark + ')' : '')],
-      ['State and district', s.n + (ans.district ? ', ' + ans.district : ''), 1], ['Complaint details', story() + '\n' + ASK]];
+      ['Company/Outlet Name or Restaurant Name', ans.name], ['Delivery Agency Name', app && ans.app], ['Product Name', ans.dish],
+      ['FSSAI License/Registration No.', ans.licence], ['Order No.', app && ans.order], ['Bill No.', ans.bill],
+      ['Company/Outlet address or Incident Location', ans.address + (ans.landmark ? ' (near ' + ans.landmark + ')' : '')],
+      ['State and District to choose', s.n + (ans.district ? ', ' + ans.district : ''), 1], ['Pin Code', pin], ['Complaint Description', story() + '\n' + ASK]];
+    else if (form === 'maharashtra') list = [['What is your complaint about?', 'Food', 1], ['Shop / establishment name', ans.name], ['Product or dish', ans.dish],
+      ['Date of purchase / incident', niceDate(ans.date), 1], ['Where bought or consumed', ans.address], ['District', ans.district, 1], ['Landmark', ans.landmark], ['Pin code', pin],
+      ['Describe what happened', story() + (ans.licence ? '\nFSSAI licence number: ' + ans.licence : '') + '\n' + ASK]];
     else if (form === 'kerala') list = [['District', ans.district, 1], ['Institution name', ans.name], ['Location', ans.address], ['Landmark', ans.landmark],
       ['Complaint', ans.problems.join('; ')], ['Complaint details', story() + (ans.licence ? '\nFSSAI licence number: ' + ans.licence : '') + '\n' + ASK]];
     else if (form === 'mail') list = [['Subject', subject()], ['Message', letter()]];

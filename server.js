@@ -468,7 +468,8 @@ app.get('/api/geocode', lookupLimiter, async (req, res) => {
 });
 
 // Which state a restaurant is in, so the report form names the right food authority.
-app.use(require('./src/where')(lookupLimiter, cacheSet));
+// It has its own limit, so moving the map around never uses up the lookup.
+app.use(require('./src/where')(limit(60 * 1000, 20, 'Too many lookups. Wait a minute.'), cacheSet));
 
 // =====================  KITCHENS (restaurant-facing)  =====================
 // Find a kitchen on the register by name, for the QR trust-badge builder.

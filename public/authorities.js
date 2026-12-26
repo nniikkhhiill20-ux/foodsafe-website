@@ -38,7 +38,7 @@
     LD: { n: 'Lakshadweep', a: CFS },
     MP: { n: 'Madhya Pradesh', a: FDA, tel: ['0755-2660662'], mail: ['fdampbhopal@gmail.com'] },
     MH: { n: 'Maharashtra', a: FDA, tel: ['1800222365'],
-      web: { n: 'Maharashtra FDA complaint portal', url: 'https://complaints.mahafda.in', form: 'story', note: 'Log in with your mobile number and type or speak the complaint in Marathi, Hindi or English.' } },
+      web: { n: 'Maharashtra FDA complaint portal', url: 'https://complaints.mahafda.in', form: 'maharashtra', note: 'Log in with your mobile number. They require a clear photo (for app orders, a screenshot of the order) and ask you to share your location.' } },
     MN: { n: 'Manipur', a: CFS, mail: ['manipurfssa@gmail.com'] },
     ML: { n: 'Meghalaya', a: CFS, tel: ['18003453687', '0364-2502122'], mail: ['schmeghalaya@gmail.com'] },
     MZ: { n: 'Mizoram', a: CFS },
