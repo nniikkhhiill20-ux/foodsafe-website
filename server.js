@@ -78,8 +78,9 @@ const writeLimiter = limit(60 * 60 * 1000, 40, 'Too many submissions — try aga
 const addLimiter = limit(60 * 60 * 1000, 15, 'Too many new kitchens added — try again later.');
 
 // AI photo check takes larger bodies (one downscaled image), so it is mounted
-// before the global 32kb JSON parser.
+// before the global 32kb JSON parser. Bill photos on reviews work the same way.
 app.use(require('./src/photo-check'));
+app.use(require('./src/bills'));
 app.use(express.json({ limit: '32kb' }));
 app.use(cookieParser());
 
@@ -139,7 +140,9 @@ app.get('/api/restaurants/:id', async (req, res) => {
     const r = await query('SELECT id,name,cuisine,address,city,lat,lng,source,fssai,phone FROM restaurants WHERE id=$1 AND status=$2', [id, 'live']);
     if (!r.rows.length) return res.status(404).json({ error: 'not found' });
     const agg = await query("SELECT COUNT(*)::int cnt, COALESCE(AVG(stars),0)::float avg FROM reviews WHERE restaurant_id=$1 AND status='live'", [id]);
-    const recent = await query("SELECT id, stars, comment, flags, author, created_at FROM reviews WHERE restaurant_id=$1 AND status='live' ORDER BY created_at DESC LIMIT 8", [id]);
+    const recent = await query(`SELECT v.id, v.stars, v.comment, v.flags, v.author, v.created_at, v.bill_status, p.message AS reply
+      FROM reviews v LEFT JOIN LATERAL (SELECT message FROM review_responses WHERE review_id=v.id AND kind='reply' AND status='accepted' ORDER BY decided_at DESC LIMIT 1) p ON true
+      WHERE v.restaurant_id=$1 AND v.status='live' ORDER BY v.created_at DESC LIMIT 8`, [id]);
     const tally = await query("SELECT f AS flag, COUNT(*)::int c FROM (SELECT unnest(flags) f FROM reviews WHERE restaurant_id=$1 AND status='live') s GROUP BY f ORDER BY c DESC LIMIT 6", [id]);
     const nom = await query('SELECT COUNT(*)::int c FROM nominations WHERE restaurant_id=$1', [id]);
     const avg = Number(agg.rows[0].avg) || 0;
@@ -151,10 +154,15 @@ app.get('/api/restaurants/:id', async (req, res) => {
       reviewCount: agg.rows[0].cnt, avgStars: avg,
       score: Math.round(avg * 20), grade: agg.rows[0].cnt > 0 ? GRADE(avg) : null,
       flags: tally.rows,
-      reviews: recent.rows.map((x) => ({ id: x.id, stars: x.stars, comment: x.comment, flags: x.flags, author: x.author, createdAt: x.created_at })),
+      reviews: recent.rows.map((x) => ({ id: x.id, stars: x.stars, comment: x.comment, flags: x.flags, author: x.author, createdAt: x.created_at, billChecked: x.bill_status === 'confirmed', reply: x.reply || '' })),
     });
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
+
+// Repeat reviews: one per place per browser every 30 days, and a daily cap per
+// place from one internet connection. The cap is above 1 because diners on the
+// same mobile network or restaurant Wi-Fi can share an address.
+const REPEAT_DAYS = 30, SAME_NETWORK_PER_DAY = 5;
 
 // Post a review.
 app.post('/api/restaurants/:id/reviews', writeLimiter, async (req, res) => {
@@ -164,21 +172,36 @@ app.post('/api/restaurants/:id/reviews', writeLimiter, async (req, res) => {
   let author = String(req.body.author || 'Anonymous').trim().slice(0, 40) || 'Anonymous';
   let flags = Array.isArray(req.body.flags) ? req.body.flags.filter((f) => FLAGS.includes(f)).slice(0, 4) : [];
   let clientId = String(req.body.clientId || '').trim().slice(0, 64);
-  if (!/^[A-Za-z0-9_-]{6,64}$/.test(clientId)) clientId = '';
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(clientId)) return res.status(400).json({ error: 'Please refresh the page and try again.' });
   if (!isFinite(id)) return res.status(400).json({ error: 'bad id' });
   if (!(stars >= 1 && stars <= 5)) return res.status(400).json({ error: 'Pick a star rating between 1 and 5.' });
   try {
     const exists = await query('SELECT 1 FROM restaurants WHERE id=$1 AND status=$2', [id, 'live']);
     if (!exists.rows.length) return res.status(404).json({ error: 'not found' });
-    await query('INSERT INTO reviews (restaurant_id, stars, comment, flags, author, ip_hash, client_id) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-      [id, stars, comment, flags, author, clientHash(req), clientId]);
+    // Check and insert under one lock per place, so parallel requests cannot slip past the limits.
+    const db = await pool.connect();
+    let reviewId, refused;
+    try {
+      await db.query('BEGIN');
+      await db.query('SELECT pg_advisory_xact_lock(7301, $1)', [id]);
+      const { rows: [seen] } = await db.query(
+        `SELECT COUNT(*) FILTER (WHERE client_id=$2 AND created_at > now() - make_interval(days => $4))::int AS mine,
+                COUNT(*) FILTER (WHERE ip_hash=$3 AND created_at > now() - interval '1 day')::int AS network
+         FROM reviews WHERE restaurant_id=$1`, [id, clientId, clientHash(req), REPEAT_DAYS]);
+      if (seen.mine) refused = 'You have already rated this place in the last ' + REPEAT_DAYS + ' days. You can rate it again after that.';
+      else if (seen.network >= SAME_NETWORK_PER_DAY) refused = 'This place has had several ratings from your internet connection today. Please try again tomorrow.';
+      else reviewId = (await db.query('INSERT INTO reviews (restaurant_id, stars, comment, flags, author, ip_hash, client_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+        [id, stars, comment, flags, author, clientHash(req), clientId])).rows[0].id;
+      await db.query('COMMIT');
+    } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
+    if (refused) return res.status(409).json({ error: refused });
     const fssai = String(req.body.fssai || '').replace(/\s/g, '');
     if (/^\d{14}$/.test(fssai)) {
       await query("UPDATE restaurants SET fssai=$1 WHERE id=$2 AND (fssai IS NULL OR fssai='')", [fssai, id]);
     }
     const agg = await query("SELECT COUNT(*)::int cnt, COALESCE(AVG(stars),0)::float avg FROM reviews WHERE restaurant_id=$1 AND status='live'", [id]);
     const avg = Number(agg.rows[0].avg) || 0;
-    res.json({ ok: true, reviewCount: agg.rows[0].cnt, avgStars: avg, score: Math.round(avg * 20), grade: GRADE(avg) });
+    res.json({ ok: true, reviewId, reviewCount: agg.rows[0].cnt, avgStars: avg, score: Math.round(avg * 20), grade: GRADE(avg) });
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
@@ -546,7 +569,7 @@ app.get('/r/:id', (req, res) => {
       if (!rows.length) return res.sendFile(page);
       const k = rows[0], e = (x) => String(x).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
       const title = k.name + (k.city ? ', ' + k.city : '') + ' · FoodSafe Pro';
-      const desc = k.cnt ? 'Diner hygiene grade ' + GRADE(k.avg) + ' from ' + k.cnt + ' review' + (k.cnt === 1 ? '' : 's') + '. See the record, rate it yourself, and help push kitchens to higher standards.' : 'No hygiene ratings yet. Be the first to rate this kitchen and help push for higher standards.';
+      const desc = k.cnt ? 'Community grade ' + GRADE(k.avg) + ' from ' + k.cnt + ' review' + (k.cnt === 1 ? '' : 's') + '. See the record, rate it yourself, and help push kitchens to higher standards.' : 'No hygiene ratings yet. Be the first to rate this kitchen and help push for higher standards.';
       const tags = '<meta property="og:title" content="' + e(title) + '">\n<meta property="og:description" content="' + e(desc) + '">\n<meta property="og:type" content="website">\n<meta property="og:url" content="' + PUBLIC_URL + '/r/' + k.id + '">\n<link rel="canonical" href="' + PUBLIC_URL + '/r/' + k.id + '">\n';
       fs.readFile(page, 'utf8', (err, html) => {
         if (err) return res.sendFile(page);
@@ -663,6 +686,7 @@ app.delete('/api/admin/reviews/:id', adminAuth, async (req, res) => {
 });
 
 require('./src/audits')(app, adminAuth);
+require('./src/trust')(app, adminAuth, PUBLIC_URL);
 
 // Setup check for the admin: which service/environment/commit is running and
 // whether the AI key arrived. Shows variable NAMES and value lengths only.
@@ -700,7 +724,7 @@ app.get('/api/admin/nominations', adminAuth, async (_req, res) => {
 app.get('/maps-config.js', (_req, res) => {
   res.set('Content-Type', 'application/javascript; charset=utf-8');
   res.set('Cache-Control', 'no-cache');
-  res.send('window.FS_GMAPS_KEY=' + JSON.stringify(GOOGLE_MAPS_API_KEY).replace(/</g, '\\u003c') + ';\n');
+  res.send('window.FS_GMAPS_KEY=' + JSON.stringify(GOOGLE_MAPS_API_KEY).replace(/</g, '\\u003c') + ';\nwindow.FS_FOCUS=' + JSON.stringify(require('./src/focus-area')).replace(/</g, '\\u003c') + ';\n');
 });
 
 app.get('/admin.html', (_req, res) => res.redirect('/admin'));
