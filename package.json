@@ -9,8 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "migrate": "node src/migrate.js",
-    "seed": "node src/seed.js"
+    "migrate": "node src/migrate.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

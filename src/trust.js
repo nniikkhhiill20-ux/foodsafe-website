@@ -12,7 +12,7 @@ module.exports = function (app, adminAuth, publicUrl) {
     try {
       const { rows } = await query(
         `SELECT COUNT(*)::int AS c FROM restaurants r
-         WHERE r.status='live' AND r.source <> 'seed'
+         WHERE r.status='live'
            AND EXISTS (SELECT 1 FROM reviews v WHERE v.restaurant_id=r.id AND v.status='live')
            AND 6371000 * acos(greatest(-1, least(1,
              cos(radians($1))*cos(radians(r.lat))*cos(radians(r.lng)-radians($2))

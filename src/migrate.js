@@ -15,8 +15,8 @@ CREATE TABLE IF NOT EXISTS restaurants (
   lat         DOUBLE PRECISION NOT NULL,
   lng         DOUBLE PRECISION NOT NULL,
   fssai       TEXT NOT NULL DEFAULT '',
-  status      TEXT NOT NULL DEFAULT 'live',   -- live | hidden (moderation)
-  source      TEXT NOT NULL DEFAULT 'seed',   -- seed | community
+  status      TEXT NOT NULL DEFAULT 'live',   -- live | hidden (moderation) | sample (launch data, never shown)
+  source      TEXT NOT NULL DEFAULT 'seed',   -- community | osm | google | seed (old fictional launch data)
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS osm_id TEXT;
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   flags         TEXT[] NOT NULL DEFAULT '{}',
   author        TEXT NOT NULL DEFAULT 'Anonymous',
   ip_hash       TEXT NOT NULL DEFAULT '',
-  status        TEXT NOT NULL DEFAULT 'live',   -- live | hidden
+  status        TEXT NOT NULL DEFAULT 'live',   -- live | hidden | sample
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE reviews ADD COLUMN IF NOT EXISTS client_id TEXT NOT NULL DEFAULT '';
@@ -146,25 +146,21 @@ CREATE TABLE IF NOT EXISTS audits (
 ALTER TABLE audits ADD COLUMN IF NOT EXISTS prior_audit JSONB NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS idx_audits_created ON audits (created_at);
 
--- Diner tags were rewritten (Dec 2026) around what a diner can see. The
--- illustrative launch data (seed restaurants) is moved to the new tags and
--- wording; reviews from real diners keep exactly what they chose.
-UPDATE reviews v SET flags = ARRAY(
-    SELECT DISTINCT CASE f WHEN 'Clean kitchen' THEN 'Clean tables & cutlery' WHEN 'Fresh food' THEN 'Served hot & fresh'
-      WHEN 'Great packaging' THEN 'Sealed, clean packaging' WHEN 'Stale / spoiled' THEN 'Tasted stale or off'
-      WHEN 'Pest seen' THEN 'Pests in dining area' WHEN 'Reused oil' THEN 'Tasted stale or off' ELSE f END
-    FROM unnest(v.flags) f WHERE f <> 'Overpriced')
-  FROM restaurants r
-  WHERE r.id = v.restaurant_id AND r.source = 'seed'
-    AND v.flags && ARRAY['Clean kitchen','Fresh food','Great packaging','Reused oil','Stale / spoiled','Pest seen','Overpriced']::text[];
-UPDATE reviews v SET comment = CASE v.comment
-    WHEN 'Kitchen looked spotless when I picked up.' THEN 'Tables and plates were spotless.'
-    WHEN 'Saw hygiene issues near the prep area.' THEN 'Tables were sticky and the plates looked unwashed.'
-    WHEN 'Oil smelled reused.' THEN 'Food was lukewarm and tasted old.'
-    WHEN 'Spotted pests near the storage.' THEN 'Saw a cockroach near our table.' END
-  FROM restaurants r
-  WHERE r.id = v.restaurant_id AND r.source = 'seed'
-    AND v.comment IN ('Kitchen looked spotless when I picked up.', 'Saw hygiene issues near the prep area.', 'Oil smelled reused.', 'Spotted pests near the storage.');
+-- The launch version filled the register with fictional kitchens (source='seed')
+-- and generated reviews. Take them off the public site. The app stores a visitor
+-- hash with every review a person posts and the generator never did, so an empty
+-- ip_hash on a seed kitchen means "generated". Rows are marked, not deleted; the
+-- admin page can delete them for good. A seed kitchen that a real diner rated
+-- stays up with only the real ratings.
+UPDATE reviews v SET status='sample' FROM restaurants r
+  WHERE r.id = v.restaurant_id AND r.source='seed' AND v.ip_hash='' AND v.client_id='' AND v.status <> 'sample';
+-- Two leftovers from testing the live site, checked by hand on 2026-12-26.
+UPDATE reviews SET status='sample' WHERE id=674 AND comment='history test';
+UPDATE reviews v SET status='sample' FROM restaurants r WHERE r.id=v.restaurant_id AND r.name='Sample_Bandra' AND v.id=670;
+UPDATE restaurants SET status='sample' WHERE id=45 AND name='Sample_Bandra';
+UPDATE restaurants r SET status='sample'
+  WHERE r.source='seed' AND r.status='live'
+    AND NOT EXISTS (SELECT 1 FROM reviews v WHERE v.restaurant_id=r.id AND v.status='live');
 `;
 
 async function ensureSchema() {

@@ -12,7 +12,6 @@ const { notifyLead, sendAlert } = require('./src/notify');
 
 const { pool, query } = require('./src/db');
 const { ensureSchema } = require('./src/migrate');
-const { seedIfEmpty } = require('./src/seed');
 
 const app = express();
 app.set('trust proxy', 1); // Railway sits behind a proxy
@@ -288,7 +287,9 @@ app.get('/api/national/map', async (_req, res) => {
   try { res.json(await nationalMapData()); } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
-// National stats (real, live).
+// National stats: public rows only. `early` tells the pages the record is still
+// small, so they invite diners to be among the first instead of showing totals.
+const EARLY_BELOW = 100;
 app.get('/api/stats', async (_req, res) => {
   try {
     const s = await query(`
@@ -298,10 +299,10 @@ app.get('/api/stats', async (_req, res) => {
         (SELECT COUNT(DISTINCT city)::int FROM restaurants WHERE status='live' AND city <> '') AS cities,
         (SELECT COALESCE(AVG(stars),0)::float FROM reviews WHERE status='live') AS avg_stars,
         (SELECT COUNT(*)::int FROM pledges) AS pledges,
-        (SELECT COUNT(*)::int FROM nominations) AS asks,
-        (SELECT COUNT(DISTINCT restaurant_id)::int FROM nominations) AS asked_kitchens`);
+        (SELECT COUNT(*)::int FROM nominations n JOIN restaurants r ON r.id=n.restaurant_id WHERE r.status='live') AS asks,
+        (SELECT COUNT(DISTINCT n.restaurant_id)::int FROM nominations n JOIN restaurants r ON r.id=n.restaurant_id WHERE r.status='live') AS asked_kitchens`);
     const row = s.rows[0];
-    res.json({ reviews: row.reviews, outlets: row.outlets, cities: row.cities, pledges: row.pledges, asks: row.asks, askedKitchens: row.asked_kitchens, avgScore: Math.round((Number(row.avg_stars) || 0) * 20) });
+    res.json({ early: row.reviews < EARLY_BELOW, reviews: row.reviews, outlets: row.outlets, cities: row.cities, pledges: row.pledges, asks: row.asks, askedKitchens: row.asked_kitchens, avgScore: Math.round((Number(row.avg_stars) || 0) * 20) });
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
@@ -646,10 +647,14 @@ app.get('/api/admin/map', adminAuth, async (_req, res) => {
   try { res.json(await nationalMapData()); } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
-// Delete the fictional sample data (source='seed') and its reviews.
+// Permanently delete the hidden launch samples. Keeps every real diner's rating
+// or audit request, and the kitchen it belongs to.
 app.post('/api/admin/clear-seed', adminAuth, async (_req, res) => {
   try {
-    const r = await query("DELETE FROM restaurants WHERE source='seed'");
+    await query("DELETE FROM reviews WHERE status='sample'");
+    const r = await query(`DELETE FROM restaurants r WHERE r.status='sample'
+      AND NOT EXISTS (SELECT 1 FROM reviews v WHERE v.restaurant_id=r.id)
+      AND NOT EXISTS (SELECT 1 FROM nominations n WHERE n.restaurant_id=r.id)`);
     res.json({ ok: true, deleted: r.rowCount });
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
@@ -661,6 +666,7 @@ app.get('/api/admin/reviews', adminAuth, async (_req, res) => {
       SELECT rv.id, rv.stars, rv.comment, rv.flags, rv.author, rv.reports, rv.status, rv.created_at,
              r.name AS restaurant, r.city
       FROM reviews rv JOIN restaurants r ON r.id = rv.restaurant_id
+      WHERE rv.status <> 'sample'
       ORDER BY (rv.reports > 0) DESC, rv.reports DESC, rv.created_at DESC
       LIMIT 100`);
     res.json({ reviews: rows.map((x) => ({ id: x.id, stars: x.stars, comment: x.comment, flags: x.flags, author: x.author, reports: x.reports, status: x.status, createdAt: x.created_at, restaurant: x.restaurant, city: x.city })) });
@@ -732,11 +738,8 @@ const PORT = process.env.PORT || 3000;
 (async () => {
   try {
     await ensureSchema();
-    if (String(process.env.SEED_ON_START || 'true').toLowerCase() === 'true') {
-      await seedIfEmpty();
-    }
   } catch (e) {
-    console.error('[boot] schema/seed error (continuing):', e.message);
+    console.error('[boot] schema error (continuing):', e.message);
   }
   app.listen(PORT, () => console.log('[boot] FoodSafe Pro listening on :' + PORT));
 })();
