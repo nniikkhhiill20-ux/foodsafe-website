@@ -18,6 +18,10 @@
 | Password-protected **all-India admin map** + city leaderboard + early-access requests | `/admin` |
 | **Hygiene Rating readiness self-audit**: 23 items, photo evidence with quality checks, risk score, fingerprinted printable report | `/` (`#audit`) |
 | **QR trust badge** builder + public kitchen page | `/` (`#badge`), `/r/:id` |
+| **How we work**: who pays, community grade vs Verified, the 23-point checklist, right of reply | `/how-we-work` |
+| **Restaurant replies and disputes**, held until the admin checks the sender | `/r/:id`, `/admin` |
+| **Optional bill photo** on a review, private and deleted once checked | `/diners`, `/admin` |
+| **Starting-area goal** (change it in `src/focus-area.js`) | `/`, `/diners` |
 | Pricing (on request) + **pricing request form** for kitchens | `/` (`#pricing`) |
 
 ## Stack
@@ -76,7 +80,10 @@ You need a local PostgreSQL 14+ running and its URL in `DATABASE_URL`.
 
 - `GET /api/restaurants/near?lat=&lng=&radius=` — nearby outlets + aggregates
 - `GET /api/restaurants/:id` — detail + recent reviews + flag tallies
-- `POST /api/restaurants/:id/reviews` — `{ stars, comment, flags[], author }`
+- `POST /api/restaurants/:id/reviews` — `{ stars, comment, flags[], author, clientId }`; one per place per browser every 30 days
+- `POST /api/reviews/:id/bill` — `{ clientId, image }`, JPEG data URL, private
+- `POST /api/reviews/:id/response` — `{ kind: reply|dispute, message, name, role, contact }`
+- `GET /api/focus` — starting area, goal and places rated so far
 - `POST /api/restaurants` — add a kitchen `{ name, cuisine, city, address, lat, lng }`
 - `GET|POST /api/pledge` — read / add to the global pledge count
 - `GET /api/stats` — live national totals

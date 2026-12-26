@@ -197,5 +197,13 @@
     return el;
   }
 
-  window.FSShare = { checkerCard: checkerCard, sharePanel: sharePanel, nominateBox: nominateBox, waLink: waLink, ratingCard: ratingCard, nominationCard: nominationCard };
+  // A verified audit is a different thing from the community grade, so it gets its
+  // own strip with its own shape (shield, not round stamp). No kitchen can be
+  // marked Verified in the database yet, so there is only the one state.
+  function auditStrip() {
+    return '<div class="vstat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z"/><path d="M8.5 12h7"/></svg>' +
+      '<span><b>Verified audit: not audited yet</b>The community grade is what diners think. It is not an inspection result. <a href="/how-we-work#signals">What\'s the difference?</a></span></div>';
+  }
+
+  window.FSShare = { auditStrip: auditStrip, checkerCard: checkerCard, sharePanel: sharePanel, nominateBox: nominateBox, waLink: waLink, ratingCard: ratingCard, nominationCard: nominationCard };
 })();

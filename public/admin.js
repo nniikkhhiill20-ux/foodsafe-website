@@ -142,4 +142,38 @@
       }).join('') : '<div class="modrow"><span class="modcmt">No requests yet.</span></div>';
     } catch (e) { el.innerHTML = '<div class="modrow"><span class="modcmt">Could not load requests.</span></div>'; }
   })();
+
+  // ---- restaurant replies/disputes and bill photos ----
+  function starsOf(n) { return '★'.repeat(Number(n) || 0); }
+  function aboutReview(x) { return 'Review: ' + starsOf(x.stars) + ' ' + esc(x.comment || '(no comment)') + ' — ' + esc(x.author || 'Anonymous'); }
+  async function decidePanel(elId, listUrl, key, empty, row) {
+    var el = document.getElementById(elId); if (!el) return;
+    try {
+      var r = await fetch(listUrl, { headers: { 'Accept': 'application/json' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var list = (await r.json())[key] || [];
+      el.innerHTML = list.length ? list.map(row).join('') : '<div class="modrow"><span class="modcmt">' + empty + '</span></div>';
+      el.onclick = async function (e) {
+        var b = e.target.closest('[data-post]'); if (!b) return;
+        b.disabled = true;
+        try { var p = await fetch(b.getAttribute('data-post'), { method: 'POST' }); if (!p.ok && p.status !== 404) throw new Error(); }
+        catch (x) { b.disabled = false; b.textContent = 'Failed, try again'; return; }
+        decidePanel(elId, listUrl, key, empty, row); loadModeration(); load();
+      };
+    } catch (e) { el.innerHTML = '<div class="modrow"><span class="modcmt">Could not load.</span></div>'; }
+  }
+  function btn(url, label) { return '<button type="button" class="btn btn-ghost mod" data-post="' + esc(url) + '">' + label + '</button>'; }
+  decidePanel('respRows', '/api/admin/responses', 'responses', 'Nothing from restaurants yet.', function (x) {
+    var u = '/api/admin/responses/' + x.id + '/', dispute = x.kind === 'dispute';
+    return '<div class="modrow' + (x.status === 'pending' ? '' : ' hidden-row') + '"><div class="modmain"><b>' + esc(x.restaurant) + '</b> <span class="r">' + esc(x.city || '') + ' · ' + (dispute ? 'dispute' : 'reply') + ' · ' + esc(x.status) + '</span>' +
+      '<div>' + esc(x.message) + '</div><div class="modcmt">From ' + esc(x.name) + ', ' + esc(x.role) + ' · ' + esc(x.contact) + (x.phone ? ' · restaurant’s listed phone: ' + esc(x.phone) : '') + ' · <a href="/r/' + encodeURIComponent(x.rid) + '" target="_blank" rel="noopener">kitchen page</a></div>' +
+      '<div class="modcmt">' + aboutReview(x) + '</div></div>' +
+      (x.status === 'pending' ? '<div class="modbtns">' + btn(u + 'accept', dispute ? 'Hide the review' : 'Publish reply') + btn(u + 'reject', dispute ? 'Keep the review' : 'Reject') + '</div>' : '') + '</div>';
+  });
+  decidePanel('billRows', '/api/admin/bills', 'bills', 'No bill photos waiting.', function (x) {
+    var u = '/api/admin/bills/' + x.id + '/';
+    return '<div class="modrow"><div class="modmain"><b>' + esc(x.restaurant) + '</b> <span class="r">' + esc(x.city || '') + '</span><div class="modcmt">' + aboutReview(x) + '</div>' +
+      '<a href="' + u + 'photo" target="_blank" rel="noopener"><img src="' + u + 'photo" alt="Bill photo" style="max-height:180px;margin-top:8px;border-radius:8px"></a></div>' +
+      '<div class="modbtns">' + btn(u + 'confirm', 'Bill matches') + btn(u + 'reject', 'Doesn’t match') + '</div></div>';
+  });
 })();
