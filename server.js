@@ -467,6 +467,9 @@ app.get('/api/geocode', lookupLimiter, async (req, res) => {
   } catch (e) { console.warn('[geocode]', e.message); res.json({ results: [], error: true }); }
 });
 
+// Which state a restaurant is in, so the report form names the right food authority.
+app.use(require('./src/where')(lookupLimiter, cacheSet));
+
 // =====================  KITCHENS (restaurant-facing)  =====================
 // Find a kitchen on the register by name, for the QR trust-badge builder.
 app.get('/api/search/restaurants', async (req, res) => {

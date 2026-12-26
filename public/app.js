@@ -76,7 +76,7 @@
   var pickStars = 0, pickFlags = {};
 
   function placeToDetail(p) {
-    return { id: p.dbId || null, osmId: p.osmId || null, name: p.name, cuisine: p.cuisine, city: p.city, lat: p.lat, lng: p.lng, source: p.source, reviewCount: 0, avgStars: 0, score: 0, grade: null, flags: [], reviews: [] };
+    return { id: p.dbId || null, osmId: p.osmId || null, name: p.name, cuisine: p.cuisine, city: p.city, address: p.address || '', lat: p.lat, lng: p.lng, source: p.source, reviewCount: 0, avgStars: 0, score: 0, grade: null, flags: [], reviews: [] };
   }
   async function selectPlace(p) {
     selectedKey = keyOf(p); refreshStyles();
@@ -202,23 +202,11 @@
   }
 
   // ---------------- report to authorities (official channels) ----------------
-  var MH_CITIES = ['mumbai', 'pune', 'nagpur', 'nashik', 'nashik road', 'thane', 'navi mumbai', 'aurangabad', 'chhatrapati sambhajinagar', 'sambhajinagar', 'solapur', 'kolhapur', 'amravati', 'nanded', 'sangli', 'jalgaon', 'akola', 'latur', 'dhule', 'ahmednagar', 'chandrapur'];
-  function officialLinks(city) {
-    var isMH = city && MH_CITIES.indexOf(String(city).trim().toLowerCase()) >= 0;
-    var mh = { name: 'Maharashtra FDA complaint portal', desc: 'AI complaint portal run by the Maharashtra FDA. Report food adulteration and unsafe food, and track your complaint.', url: 'https://complaints.mahafda.in' };
-    var fssai = { name: 'FSSAI Food Safety Connect', desc: "India's national food-safety regulator. Report unhygienic kitchens, adulteration, restaurants and delivery apps — with photos.", url: 'https://foscos.fssai.gov.in/consumergrievance/' };
-    return isMH ? [mh, fssai] : [fssai, mh];
-  }
-  var reportModal = document.getElementById('reportModal');
+  // The state lookup, contacts and questionnaire live in report.js and authorities.js.
   function openReport(o) {
-    var links = officialLinks(o.city);
-    document.getElementById('reportLinks').innerHTML = links.map(function (l) {
-      return '<a class="reportopt" href="' + l.url + '" target="_blank" rel="noopener"><b>' + esc(l.name) + ' ↗</b><small>' + esc(l.desc) + '</small></a>';
-    }).join('');
-    reportModal.classList.add('on');
+    var c = document.getElementById('cmtBox');
+    FSReport.open(o, c ? c.value.trim() : '');
   }
-  document.getElementById('reportClose').onclick = function () { reportModal.classList.remove('on'); };
-  reportModal.addEventListener('click', function (e) { if (e.target === reportModal) reportModal.classList.remove('on'); });
 
   async function submitReview(o) {
     if (!pickStars) { document.getElementById('formErr').textContent = 'Pick a star rating first.'; return; }
@@ -343,7 +331,7 @@
         var known = null;
         try { known = await api('/api/places/ref?osmId=' + encodeURIComponent('g/' + place.id)); } catch (er) { /* not on the register yet */ }
         if (known && known.id) return selectPlace({ dbId: known.id, osmId: 'g/' + place.id, lat: lat, lng: lng, source: 'google' });
-        selectPlace({ dbId: null, osmId: 'g/' + place.id, name: r.name, cuisine: food.replace(/_/g, ' ').replace(/ restaurant$/, ''), city: city, lat: lat, lng: lng, source: 'google' });
+        selectPlace({ dbId: null, osmId: 'g/' + place.id, name: r.name, cuisine: food.replace(/_/g, ' ').replace(/ restaurant$/, ''), city: city, address: place.formattedAddress || '', lat: lat, lng: lng, source: 'google' });
       } else {
         revCard.innerHTML = '<div class="rev-empty"><div class="big">' + esc(r.name) + '</div><div>That’s an area, not a single place. Search for the restaurant’s name, or tap a pin nearby to rate it.</div></div>';
       }
