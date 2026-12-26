@@ -1,4 +1,4 @@
-// Email you when a kitchen requests pricing, via Resend (free tier).
+// Email you when a kitchen registers interest, via Resend (free tier).
 // Needs RESEND_API_KEY and LEAD_NOTIFY_EMAIL. LEAD_FROM_EMAIL is optional:
 // without a verified domain, Resend's onboarding@resend.dev sender can only
 // mail the address you signed up to Resend with.
@@ -10,7 +10,7 @@ async function notifyLead(lead) {
   const from = process.env.LEAD_FROM_EMAIL || 'FoodSafe Pro <onboarding@resend.dev>';
   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.contact);
   const text = [
-    'New pricing request on FoodSafe Pro',
+    'New restaurant interest on FoodSafe Pro',
     '',
     'Name: ' + lead.name,
     'Restaurant / brand: ' + lead.outlet,
@@ -28,7 +28,7 @@ async function notifyLead(lead) {
       body: JSON.stringify({
         from,
         to: to.split(',').map((s) => s.trim()).filter(Boolean),
-        subject: 'Pricing request: ' + lead.outlet + (lead.city ? ' (' + lead.city + ')' : ''),
+        subject: 'Restaurant interest: ' + lead.outlet + (lead.city ? ' (' + lead.city + ')' : ''),
         text,
         ...(isEmail ? { reply_to: lead.contact } : {}),
       }),

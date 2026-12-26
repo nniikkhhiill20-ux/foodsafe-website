@@ -473,7 +473,7 @@
   var leadModal = $('leadModal');
   if (leadModal) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-plan]'), function (b) {
-      b.addEventListener('click', function () { $('lPlan').value = b.getAttribute('data-plan'); $('leadTitle').textContent = b.getAttribute('data-title') || 'Request pricing'; $('leadErr').textContent = ''; leadModal.classList.add('on'); setTimeout(function () { $('lName').focus(); }, 50); });
+      b.addEventListener('click', function () { $('lPlan').value = b.getAttribute('data-plan'); $('leadTitle').textContent = b.getAttribute('data-title') || 'Register interest'; $('leadErr').textContent = ''; leadModal.classList.add('on'); setTimeout(function () { $('lName').focus(); }, 50); });
     });
     $('leadCancel').onclick = function () { leadModal.classList.remove('on'); };
     leadModal.addEventListener('click', function (e) { if (e.target === leadModal) leadModal.classList.remove('on'); });
@@ -486,7 +486,7 @@
         var d = await r.json().catch(function () { return {}; });
         if (!r.ok) throw new Error(d.error || 'Could not send.');
         leadModal.classList.remove('on'); $('leadForm').reset(); $('lOutlets').value = '1';
-        say('Thanks! We’ll send your pricing soon.');
+        say('Thanks! We’ve got your details.');
       } catch (err) { $('leadErr').textContent = err.message; }
       btn.disabled = false; btn.textContent = 'Send';
     });
