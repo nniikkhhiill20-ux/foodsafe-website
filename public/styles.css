@@ -443,6 +443,9 @@ html{scroll-padding-top:76px}
 
 /* ---- homepage: community strip + "which one are you?" ---- */
 .community{display:flex;gap:26px;flex-wrap:wrap;margin:22px 0 4px}
+.community[hidden],.nat-tiles[hidden]{display:none}
+.early-note{margin:22px 0 4px;color:var(--on-navy)}
+.early-note b{color:var(--gold)}
 .community div{display:flex;flex-direction:column}
 .community b{font-family:var(--f-display);font-weight:400;font-size:34px;line-height:1;color:var(--gold)}
 .community span{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--on-navy-muted);margin-top:4px}

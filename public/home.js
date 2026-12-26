@@ -12,5 +12,9 @@
     var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
     set('cReviews', nfmt(s.reviews)); set('cAsked', nfmt(s.askedKitchens)); set('cOutlets', nfmt(s.outlets));
     set('cCities', nfmt(s.cities)); set('cAsks', nfmt(s.asks));
+    // Totals only once there are enough real ratings to mean something.
+    document.getElementById('community').hidden = s.early;
+    document.getElementById('earlyNote').hidden = !s.early;
+    document.getElementById('asksLine').hidden = s.early || !s.asks;
   }).catch(function () {});
 })();

@@ -434,6 +434,8 @@
       var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
       set('statReviews', nfmt(s.reviews)); set('statOutlets', nfmt(s.outlets));
       set('statScore', s.avgScore); set('statCities', s.cities);
+      document.getElementById('natTiles').hidden = s.early;
+      document.getElementById('natEarly').hidden = !s.early;
     } catch (e) {}
   }
 
