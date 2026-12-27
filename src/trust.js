@@ -1,26 +1,10 @@
 'use strict';
-// Trust features: the starting-area goal, restaurants' right of reply, and the
-// admin side of replies, disputes and bill photos.
+// Trust features: restaurants' right of reply, and the admin side of replies, disputes and bill photos.
 const rateLimit = require('express-rate-limit');
 const { query } = require('./db');
 const { sendAlert } = require('./notify');
-const FOCUS = require('./focus-area');
 
 module.exports = function (app, adminAuth, publicUrl) {
-  // ---- starting area: how many places there have at least one real rating ----
-  app.get('/api/focus', async (_req, res) => {
-    try {
-      const { rows } = await query(
-        `SELECT COUNT(*)::int AS c FROM restaurants r
-         WHERE r.status='live'
-           AND EXISTS (SELECT 1 FROM reviews v WHERE v.restaurant_id=r.id AND v.status='live')
-           AND 6371000 * acos(greatest(-1, least(1,
-             cos(radians($1))*cos(radians(r.lat))*cos(radians(r.lng)-radians($2))
-             + sin(radians($1))*sin(radians(r.lat))))) <= $3`, [FOCUS.lat, FOCUS.lng, FOCUS.radiusM]);
-      res.json({ name: FOCUS.name, city: FOCUS.city, lat: FOCUS.lat, lng: FOCUS.lng, target: FOCUS.target, rated: rows[0].c });
-    } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
-  });
-
   // ---- a restaurant replies to, or disputes, a review of its kitchen ----
   // Nothing is published until the admin has checked the sender is the kitchen.
   const limiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many messages. Try again later.' } });

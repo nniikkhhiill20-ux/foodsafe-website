@@ -105,7 +105,7 @@
       setView: function (c, z) { state.center = { lat: c[0], lng: c[1] }; state.zoom = z; whenReady(function () { map.setCenter(state.center); map.setZoom(z); }); },
       getCenter: function () { var c = map && map.getCenter(); return c ? { lat: c.lat(), lng: c.lng() } : state.center; },
       radiusM: function () {
-        if (!map || !map.getBounds() || !map.getCenter()) return 2000;
+        if (!map || !map.getBounds() || !map.getCenter()) return 156543 * 300 / Math.pow(2, state.zoom); // not drawn yet: estimate from the zoom
         return g.maps.geometry ? g.maps.geometry.spherical.computeDistanceBetween(map.getCenter(), map.getBounds().getNorthEast())
           : haversine(this.getCenter(), { lat: map.getBounds().getNorthEast().lat(), lng: map.getBounds().getNorthEast().lng() });
       },

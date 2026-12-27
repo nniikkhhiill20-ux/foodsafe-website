@@ -33,9 +33,10 @@
   }
 
   // ---------------- map ----------------
-  var FOCUS = window.FS_FOCUS || { name: 'Bandra', city: 'Mumbai', lat: 19.0596, lng: 72.8295 };
-  var DEFAULT = [FOCUS.lat, FOCUS.lng];
-  var map = FSMapKit('map', DEFAULT, 15); // Google Maps when configured, otherwise Leaflet + OpenFreeMap
+  // Opens on the whole country. Zoomed out, it shows every rated place in India;
+  // zoomed in to a city or street, it shows all the places nearby.
+  var INDIA = [22.5, 80], INDIA_ZOOM = 4, WIDE_M = 40000;
+  var map = FSMapKit('map', INDIA, INDIA_ZOOM); // Google Maps when configured, otherwise Leaflet + OpenFreeMap
   var markersByKey = {}, placeByKey = {};
   var selectedKey = null, addMode = false, loadTimer = null, loadSeq = 0;
 
@@ -53,7 +54,24 @@
   }
   function refreshStyles() { Object.keys(placeByKey).forEach(function (k) { if (markersByKey[k]) markersByKey[k].setStyle(styleFor(placeByKey[k])); }); }
 
-  async function loadForView(fit) {
+  function isWide() { return map.radiusM() > WIDE_M; }
+  var indiaShown = false;
+  async function loadIndia() {
+    if (indiaShown) return;
+    var seq = ++loadSeq;
+    try {
+      var d = await api('/api/national/map');
+      if (seq !== loadSeq) return;
+      var rated = (d.outlets || []).filter(function (o) { return o.reviewCount > 0; });
+      renderMarkers(rated.map(function (o) { return Object.assign({ dbId: o.id, osmId: null }, o); }));
+      indiaShown = true;
+      document.getElementById('locLabel').textContent = 'All of India';
+    } catch (e) { document.getElementById('locLabel').textContent = 'Could not load'; say('Could not load places: ' + e.message); }
+  }
+
+  async function loadForView() {
+    if (isWide()) return loadIndia();
+    indiaShown = false;
     var c = map.getCenter();
     var radius = Math.min(6000, Math.max(1200, Math.round(map.radiusM())));
     var seq = ++loadSeq;
@@ -63,14 +81,11 @@
       if (seq !== loadSeq) return; // a newer load superseded this one
       renderMarkers(res.places);
       document.getElementById('locLabel').textContent = res.places.length + ' places nearby';
-      if (fit && res.places.length) {
-        map.fitTo(res.places.slice(0, 25).map(function (o) { return [o.lat, o.lng]; }).concat([[c.lat, c.lng]]), 16);
-      }
       if (!res.places.length) say('No places found here — try “Add a kitchen”.');
       else if (res.osmError) say('Showing saved places (OpenStreetMap was slow to respond).');
     } catch (e) { document.getElementById('locLabel').textContent = 'Could not load'; say('Could not load places: ' + e.message); }
   }
-  map.onMoveEnd(function () { if (addMode) return; clearTimeout(loadTimer); loadTimer = setTimeout(function () { loadForView(false); }, 400); });
+  map.onMoveEnd(function () { if (addMode) return; clearTimeout(loadTimer); loadTimer = setTimeout(function () { loadForView(); }, 400); });
 
   // ---------------- review card ----------------
   var revCard = document.getElementById('revCard');
@@ -265,7 +280,7 @@
         var rb = revCard.querySelector('.rev-body');
         if (rb) { var sp = FSShare.sharePanel({ id: id, name: o.name, city: o.city, stars: body.stars, flags: body.flags }); rb.insertBefore(sp, rb.firstChild); sp.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
       }
-      loadForView(false); loadStats(); loadMyReviews(); if (window.FSFocus) FSFocus();
+      indiaShown = false; loadForView(); loadStats(); loadMyReviews();
     } catch (e) { document.getElementById('formErr').textContent = e.message; btn.textContent = 'Post review'; btn.disabled = false; }
   }
 
@@ -275,8 +290,8 @@
     say('Requesting your location…');
     navigator.geolocation.getCurrentPosition(function (pos) {
       map.setView([pos.coords.latitude, pos.coords.longitude], 16);
-      loadForView(false); say('Centred on you.');
-    }, function () { say('Could not get location — showing default area.'); }, { timeout: 8000 });
+      loadForView(); say('Centred on you.');
+    }, function () { say('Could not get your location. Search or pick a city instead.'); }, { timeout: 8000 });
   };
 
   // A pulsing beacon marker at a searched location.
@@ -290,7 +305,7 @@
   var searchT, lastResults = [];
   function renderSearchResults(list) {
     lastResults = list;
-    if (!list.length) { searchResults.innerHTML = '<div class="sr-empty">No matches. Try adding the city, e.g. “Cafe Andora Mumbai”, or <button type="button" class="linkbtn" data-add="1">add it to the map yourself</button>.</div>'; searchResults.hidden = false; return; }
+    if (!list.length) { searchResults.innerHTML = '<div class="sr-empty">No matches. Try adding the city after the name, or <button type="button" class="linkbtn" data-add="1">add it to the map yourself</button>.</div>'; searchResults.hidden = false; return; }
     searchResults.innerHTML = list.map(function (r, i) {
       var parts = r.label.split(', ');
       return '<div class="sr" data-i="' + i + '"><b>' + esc(parts[0]) + '</b><small>' + esc(parts.slice(1, 4).join(', ')) + '</small></div>';
@@ -311,7 +326,7 @@
     var isPlace = r.osmType && r.osmId && AREA_CLASSES.indexOf(r.cls) < 0 && r.type !== 'administrative';
     map.setView([r.lat, r.lng], isPlace ? 17 : 15);
     dropBeacon(r.lat, r.lng, title);
-    loadForView(false);
+    loadForView();
     if (isPlace) {
       selectPlace({ dbId: null, osmId: r.osmType + '/' + r.osmId, name: title, cuisine: isFood ? (r.type || '').replace(/_/g, ' ') : '', city: r.city || '', lat: r.lat, lng: r.lng, source: 'osm' });
     } else {
@@ -331,10 +346,11 @@
     var P = await map.places();
     if (!gSession) gSession = new P.AutocompleteSessionToken();
     var c = map.getCenter();
-    var res = await P.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+    // Zoomed out, search the whole country evenly; zoomed in, prefer places nearby.
+    var bias = isWide() ? {} : { locationBias: { center: c, radius: Math.min(Math.max(map.radiusM(), 2000), 50000) } };
+    var res = await P.AutocompleteSuggestion.fetchAutocompleteSuggestions(Object.assign({
       input: q, sessionToken: gSession, includedRegionCodes: ['in'],
-      locationBias: { center: c, radius: Math.min(Math.max(map.radiusM(), 2000), 50000) },
-    });
+    }, bias));
     var list = (res.suggestions || []).filter(function (s) { return s.placePrediction; }).slice(0, 6).map(function (s) {
       var p = s.placePrediction;
       var main = p.mainText ? p.mainText.text : p.text.text, sec = p.secondaryText ? p.secondaryText.text : '';
@@ -356,7 +372,7 @@
       var lat = place.location.lat(), lng = place.location.lng();
       map.setView([lat, lng], isPlace ? 17 : 15);
       dropBeacon(lat, lng, r.name);
-      loadForView(false);
+      loadForView();
       if (isPlace) {
         var known = null;
         try { known = await api('/api/places/ref?osmId=' + encodeURIComponent('g/' + place.id)); } catch (er) { /* not on the register yet */ }
@@ -382,7 +398,7 @@
           if (window.console) console.warn('[search] Google Places failed, using OpenStreetMap search:', e && e.message);
         }
       }
-      try { var c = map.getCenter(); var d = await api('/api/geocode?q=' + encodeURIComponent(q) + '&lat=' + c.lat + '&lng=' + c.lng); renderSearchResults(d.results || []); }
+      try { var c = map.getCenter(); var d = await api('/api/geocode?q=' + encodeURIComponent(q) + (isWide() ? '' : '&lat=' + c.lat + '&lng=' + c.lng)); renderSearchResults(d.results || []); }
       catch (e) { /* silent */ }
     }, map.engine === 'google' ? 400 : 350);
   });
@@ -401,11 +417,11 @@
   document.addEventListener('click', function (e) { if (!e.target.closest('.mapsearch')) searchResults.hidden = true; });
 
   // ---------------- quick-jump cities ----------------
-  var CITIES = [
-    [FOCUS.name, FOCUS.lat, FOCUS.lng],
-    ['Mumbai', 19.0760, 72.8777], ['Delhi', 28.6139, 77.2090], ['Bengaluru', 12.9716, 77.5946],
-    ['Hyderabad', 17.3850, 78.4867], ['Chennai', 13.0827, 80.2707], ['Kolkata', 22.5726, 88.3639],
-    ['Pune', 18.5204, 73.8567], ['Ahmedabad', 23.0225, 72.5714], ['Jaipur', 26.9124, 75.7873]
+  var CITIES = [ // the whole country first, then cities in alphabetical order
+    ['All India', INDIA[0], INDIA[1], INDIA_ZOOM],
+    ['Ahmedabad', 23.0225, 72.5714], ['Bengaluru', 12.9716, 77.5946], ['Chennai', 13.0827, 80.2707],
+    ['Delhi', 28.6139, 77.2090], ['Hyderabad', 17.3850, 78.4867], ['Jaipur', 26.9124, 75.7873],
+    ['Kolkata', 22.5726, 88.3639], ['Mumbai', 19.0760, 72.8777], ['Pune', 18.5204, 73.8567]
   ];
   var cityRow = document.getElementById('cityRow');
   if (cityRow) {
@@ -415,8 +431,8 @@
       b.onclick = function () {
         Array.prototype.forEach.call(cityRow.children, function (el) { el.classList.toggle('active', el === b); });
         map.clearBeacon();
-        map.setView([c[1], c[2]], 14);
-        loadForView(false);
+        map.setView([c[1], c[2]], c[3] || 14);
+        loadForView();
       };
       cityRow.appendChild(b);
     });
@@ -427,7 +443,7 @@
   var addModal = document.getElementById('addModal'), pickedLatLng = null;
   function setAddMode(on) { addMode = on; addBanner.classList.toggle('on', on); addBtn.textContent = on ? 'Cancel adding' : 'Add a kitchen'; map.setCursor(on ? 'crosshair' : ''); }
   addBtn.onclick = function () { setAddMode(!addMode); };
-  map.onClick(function (latlng) { if (!addMode) return; pickedLatLng = latlng; document.getElementById('addErr').textContent = ''; addModal.classList.add('on'); });
+  map.onClick(function (latlng) { if (!addMode) return; if (isWide()) { say('Zoom in to the street first, so the pin lands in the right place.'); return; } pickedLatLng = latlng; document.getElementById('addErr').textContent = ''; addModal.classList.add('on'); });
   document.getElementById('addCancel').onclick = function () { addModal.classList.remove('on'); };
   addModal.addEventListener('click', function (e) { if (e.target === addModal) addModal.classList.remove('on'); });
   document.getElementById('addSubmit').onclick = async function () {
@@ -440,7 +456,7 @@
       addModal.classList.remove('on'); setAddMode(false);
       ['fName', 'fCuisine', 'fCity', 'fAddr'].forEach(function (id) { document.getElementById(id).value = ''; });
       say('Added to the register — now leave the first review.');
-      await loadForView(false);
+      await loadForView();
       selectPlace({ dbId: r.id, name: body.name, cuisine: body.cuisine, city: body.city, lat: body.lat, lng: body.lng, source: 'community' });
       document.getElementById('revCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (e) { document.getElementById('addErr').textContent = e.message; }
@@ -476,7 +492,7 @@
       Array.prototype.forEach.call(wrap.querySelectorAll('.myrow'), function (el) {
         el.onclick = function () {
           var rid = +el.getAttribute('data-rid'), lat = +el.getAttribute('data-lat'), lng = +el.getAttribute('data-lng');
-          map.setView([lat, lng], 17); loadForView(false);
+          map.setView([lat, lng], 17); loadForView();
           selectPlace({ dbId: rid, name: '', lat: lat, lng: lng });
           document.getElementById('rate').scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
@@ -557,7 +573,7 @@
   })();
 
   // ---------------- init ----------------
-  setTimeout(function () { map.invalidate(); loadForView(true); }, 100);
+  setTimeout(function () { map.invalidate(); loadForView(); }, 100);
   loadStats();
   loadMyReviews();
   initNationalMap();

@@ -639,7 +639,7 @@ button.lk-row{width:100%;font:inherit;text-align:left;cursor:pointer}
 .seal-ring.spin{animation-duration:40s}
 .brand .seal-sm .spin{transform-origin:50px 50px;transform-box:view-box;animation:spin 30s linear infinite}
 @media(prefers-reduced-motion:reduce){.brand .seal-sm .spin{animation:none}}
-/* ===================== trust: audit strip, replies, bills, starting area ===================== */
+/* ===================== trust: audit strip, replies, bills ===================== */
 .vstat{display:flex;gap:12px;align-items:flex-start;border:1px dashed var(--muted);border-radius:6px;padding:12px 14px;margin-bottom:16px;font-size:13.5px;line-height:1.45;color:var(--muted)}
 .vstat b{display:block;color:var(--ink);font-size:14px}
 .vstat svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -656,16 +656,6 @@ button.lk-row{width:100%;font:inherit;text-align:left;cursor:pointer}
 .billpick{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:11px;font-size:14px}
 .billpick small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45}
 .billpick input{font:inherit;font-size:13px;max-width:100%}
-.focus{padding:26px 0;background:var(--surface);border-bottom:1px solid var(--line)}
-.focus-in{display:flex;gap:16px 30px;align-items:center;flex-wrap:wrap}
-.focus-in>div:first-child{flex:1 1 320px}
-.focus-in b{display:block;font-size:17px}
-.focus-in span{color:var(--muted);font-size:14.5px}
-.focus-prog{flex:0 1 210px}
-.focus-prog b{font-size:14.5px}
-.focus-bar{height:8px;margin-top:6px;border-radius:999px;background:var(--line);overflow:hidden}
-.focus-bar i{display:block;height:100%;background:var(--gold);border-radius:999px}
-.focus-inline{margin-bottom:24px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 .kitchens-ask p.ka-money{margin-top:14px;font-size:14px}
 /* How we work page */
 .hw section{padding:52px 0;border-top:1px solid var(--line)}

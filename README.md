@@ -21,7 +21,6 @@
 | **How we work**: money plans, community grade vs Verified, the 23-point checklist, right of reply | `/how-we-work` |
 | **Restaurant replies and disputes**, held until the admin checks the sender | `/r/:id`, `/admin` |
 | **Optional bill photo** on a review, private and deleted once checked | `/diners`, `/admin` |
-| **Starting-area goal** (change it in `src/focus-area.js`) | `/`, `/diners` |
 | Plans being considered + **register-interest form** for kitchens | `/` (`#pricing`) |
 
 ## Stack
@@ -79,7 +78,6 @@ You need a local PostgreSQL 14+ running and its URL in `DATABASE_URL`.
 - `POST /api/restaurants/:id/reviews` — `{ stars, comment, flags[], author, clientId }`; one per place per browser every 30 days
 - `POST /api/reviews/:id/bill` — `{ clientId, image }`, JPEG data URL, private
 - `POST /api/reviews/:id/response` — `{ kind: reply|dispute, message, name, role, contact }`
-- `GET /api/focus` — starting area, goal and places rated so far
 - `POST /api/restaurants` — add a kitchen `{ name, cuisine, city, address, lat, lng }`
 - `GET|POST /api/pledge` — read / add to the global pledge count
 - `GET /api/stats` — live national totals

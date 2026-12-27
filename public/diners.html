@@ -40,11 +40,10 @@
       <h2>Rate a place you ate at.</h2>
       <p>Kitchens raise their standards when enough diners are watching, and it starts with you. Search any restaurant, café or dhaba (or tap one on the map), and leave an honest rating of its hygiene and food. Every place can be rated, even if nobody has reviewed it yet. Can't find it? Add it. The diners hold the pen here, not the delivery apps.</p>
     </div>
-    <div class="focus-inline" id="focus" hidden></div>
     <div class="rate-panel">
       <div class="mapcard">
         <div class="maphead">
-          <div class="loc">Showing: <b id="locLabel">—</b></div>
+          <div class="loc">Showing: <b id="locLabel">All of India</b></div>
           <div class="mapbtns">
             <button class="btn btn-ghost" id="geoBtn" style="padding:8px 14px;font-size:13px">Use my location</button>
             <button class="btn btn-gold" id="addBtn" style="padding:8px 14px;font-size:13px">Add a kitchen</button>
@@ -67,7 +66,7 @@
         <div class="geo-note">Restaurant names, locations and photos come from Google Maps and OpenStreetMap. Your location is used only in your browser to centre the map — it is never uploaded. Reviews are shared publicly on this register.</div>
       </div>
       <div class="rev" id="revCard" aria-live="polite">
-        <div class="rev-empty"><div class="big">Pick a kitchen</div><div>Tap any pin on the map to see its community grade and add your review.</div></div>
+        <div class="rev-empty"><div class="big">Pick a kitchen</div><div>Search for a restaurant anywhere in India, pick a city, or use your location. Then tap a pin to see its community grade and add your review.</div></div>
       </div>
     </div>
   </div>
@@ -119,10 +118,10 @@
     <input type="text" id="fName" maxlength="120" placeholder="e.g. Sharma Ji Ka Dhaba">
     <div class="row2">
       <div><label for="fCuisine">Cuisine</label><input type="text" id="fCuisine" maxlength="60" placeholder="e.g. North Indian"></div>
-      <div><label for="fCity">City</label><input type="text" id="fCity" maxlength="80" placeholder="e.g. Mumbai"></div>
+      <div><label for="fCity">City</label><input type="text" id="fCity" maxlength="80" placeholder="e.g. Jaipur"></div>
     </div>
     <label for="fAddr">Area / address</label>
-    <input type="text" id="fAddr" maxlength="160" placeholder="e.g. Linking Road, Bandra">
+    <input type="text" id="fAddr" maxlength="160" placeholder="e.g. MG Road, near the station">
     <div class="formerr" id="addErr"></div>
     <div class="submitrow" style="margin-top:16px">
       <button class="btn btn-stamp" id="addSubmit">Add to register</button>
@@ -162,7 +161,6 @@
 <script src="/maps-config.js"></script>
 <script src="/mapkit.js"></script>
 <script src="/share.js"></script>
-<script src="/focus.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
