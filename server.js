@@ -728,7 +728,7 @@ app.get('/api/admin/nominations', adminAuth, async (_req, res) => {
 app.get('/maps-config.js', (_req, res) => {
   res.set('Content-Type', 'application/javascript; charset=utf-8');
   res.set('Cache-Control', 'no-cache');
-  res.send('window.FS_GMAPS_KEY=' + JSON.stringify(GOOGLE_MAPS_API_KEY).replace(/</g, '\\u003c') + ';\nwindow.FS_FOCUS=' + JSON.stringify(require('./src/focus-area')).replace(/</g, '\\u003c') + ';\n');
+  res.send('window.FS_GMAPS_KEY=' + JSON.stringify(GOOGLE_MAPS_API_KEY).replace(/</g, '\\u003c') + ';\n');
 });
 
 app.get('/admin.html', (_req, res) => res.redirect('/admin'));
